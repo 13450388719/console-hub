@@ -206,6 +206,21 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
   function insts(){ return HUB.get('insts', []) || []; }
   function repays(){ return HUB.get('repay_records', []) || []; }
 
+  /* 还款计算页的填写/勾选状态，刷新后回填（本机 localStorage） */
+  var REPAY_UI_KEY = 'hub_v1_repay_ui';
+  function loadRepayUI(){
+    try { return JSON.parse(localStorage.getItem(REPAY_UI_KEY)) || {}; } catch(e){ return {}; }
+  }
+  function saveRepayUI(){
+    var ui = {
+      fee: Number($('feeIn').value)||0,
+      cash: Number($('cashIn').value)||0,
+      debt: Array.prototype.map.call(document.querySelectorAll('[data-debt]'), function(el){ return el.checked ? el.dataset.debt : null; }).filter(Boolean),
+      out: Array.prototype.map.call(document.querySelectorAll('[data-out]'), function(el){ return el.checked ? el.dataset.out : null; }).filter(Boolean)
+    };
+    try { localStorage.setItem(REPAY_UI_KEY, JSON.stringify(ui)); } catch(e){}
+  }
+
   /* ---------- 顶部统计 ---------- */
   function stats(){
     var l = cards(), bill = 0, grace = 0, over = 0;
@@ -386,6 +401,10 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
   /* 待款区：有账单的卡，按还款日由近及远（过期的自然排最上） */
   function renderPicks(){
     limitEdits = {};
+    var ui = loadRepayUI();
+    if (ui.fee != null) $('feeIn').value = ui.fee;
+    if (ui.cash != null) $('cashIn').value = ui.cash;
+    var debtSel = ui.debt == null ? null : ui.debt;
     var l = cards().filter(function(c){ return (Number(c.billAmount)||0) > 0; });
     l.sort(function(a, b){
       var x = dueDays(a), y = dueDays(b);
@@ -402,7 +421,7 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
         + '<td>' + (c.dueDate || '—') + '<span class="' + dl.cls + '" style="font-size:12px;margin-left:6px">' + dl.txt + '</span></td>'
         + '<td class="num">' + money(c.billAmount) + '</td>'
         + '<td class="num" data-need="' + c.id + '">—</td>'
-        + '<td><input type="checkbox" data-debt="' + c.id + '" checked></td></tr>';
+        + '<td><input type="checkbox" data-debt="' + c.id + '" ' + ((debtSel == null || debtSel.indexOf(c.id) >= 0) ? 'checked' : '') + '></td></tr>';
     }).join('') : '<tr><td colspan="5" style="text-align:center;color:#a8b3c2">没有填了本期账单的卡片，先去「信用卡列表」填本期应还</td></tr>';
     renderOutTable();
     recalcRepay();
@@ -410,6 +429,8 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
 
   /* 出款区：全部卡，按下个账单日由远及近；剩余额度可直接手填，默认不勾 */
   function renderOutTable(){
+    var ui = loadRepayUI();
+    var outSel = ui.out || [];
     var l = cards().slice().sort(function(a, b){ return nextBillDate(b) - nextBillDate(a); });
     var tb = $('tblOutAll').querySelector('tbody');
     var now = new Date();
@@ -425,7 +446,7 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
         + '<td class="num" data-occ="' + c.id + '">—</td>'
         + '<td class="num" data-oneed="' + c.id + '">—</td>'
         + '<td class="num" data-arr="' + c.id + '">—</td>'
-        + '<td><input type="checkbox" data-out="' + c.id + '"></td></tr>';
+        + '<td><input type="checkbox" data-out="' + c.id + '" ' + (outSel.indexOf(c.id) >= 0 ? 'checked' : '') + '></td></tr>';
     }).join('') : '<tr><td colspan="7" style="text-align:center;color:#a8b3c2">还没有卡片</td></tr>';
   }
 
@@ -498,6 +519,7 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
     var el = e.target;
     if (!el.dataset || !el.dataset.lim) return;
     limitEdits[el.dataset.lim] = Number(el.value)||0;
+    saveRepayUI();
     recalcRepay();
   });
   $('tblOutAll').addEventListener('change', function(e){
@@ -508,13 +530,13 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
       saveCards(l);
       return;
     }
-    if (el.dataset && el.dataset.out) recalcRepay();
+    if (el.dataset && el.dataset.out){ saveRepayUI(); recalcRepay(); }
   });
   $('tblDebt').addEventListener('change', function(e){
-    if (e.target.dataset && e.target.dataset.debt) recalcRepay();
+    if (e.target.dataset && e.target.dataset.debt){ saveRepayUI(); recalcRepay(); }
   });
-  $('feeIn').addEventListener('input', recalcRepay);
-  $('cashIn').addEventListener('input', recalcRepay);
+  $('feeIn').addEventListener('input', function(){ saveRepayUI(); recalcRepay(); });
+  $('cashIn').addEventListener('input', function(){ saveRepayUI(); recalcRepay(); });
 
   /* ---------- tab3 分期 ---------- */
   function irrMonthly(P, n, M){
