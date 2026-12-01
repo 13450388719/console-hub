@@ -22,6 +22,8 @@
   .tx-lab{font-size:12.5px;color:#5b6d86;margin:12px 0 6px;}
   #txTime{width:100%;box-sizing:border-box;border:1px solid #d5ddea;border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit;background:#fff;}
   .tx-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;}
+
+.grouphd{font-weight:600;font-size:13px;color:#3c5171;margin:16px 2px 0;padding:6px 10px;background:#f0f5ff;border-radius:8px}
 </style>
 </head>
 <body>
@@ -229,7 +231,7 @@
 
     if (!shown.length){ $('list').innerHTML = '<div class="empty">没有符合条件的备忘</div>'; return; }
 
-    $('list').innerHTML = shown.map(function(m){
+    function card(m){
       var f = fmtTime(m), tags = [];
       var t = msOf(m);
       var over = (t != null && t < Date.now() && !m.done);
@@ -244,7 +246,18 @@
         + '<a class="del" data-del="' + m.id + '">删除</a></div></div>'
         + '<div class="src">' + f.txt.replace(f.txt, '<span class="' + f.cls + '">' + f.txt + '</span>') + ' ' + tags.join('') + '</div>'
         + '</div>';
-    }).join('');
+    }
+
+    if (fl === 'done'){
+      $('list').innerHTML = shown.map(card).join('');
+    } else {
+      var overdue = shown.filter(function(m){ var t = msOf(m); return t != null && t < Date.now(); });
+      var upcoming = shown.filter(function(m){ var t = msOf(m); return !(t != null && t < Date.now()); });
+      var html = '';
+      if (overdue.length) html += '<div class="grouphd">已超时（' + overdue.length + '）</div>' + overdue.map(card).join('');
+      if (upcoming.length) html += '<div class="grouphd">未超时（' + upcoming.length + '）</div>' + upcoming.map(card).join('');
+      $('list').innerHTML = html;
+    }
 
     Array.prototype.forEach.call($('list').querySelectorAll('[data-done]'), function(el){
       el.onchange = function(){
