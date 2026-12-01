@@ -501,7 +501,7 @@
       }
       body += '<div class="wline"><span class="wt bad">错</span>' + (h.wd.length ? h.wd.map(function(x){ return '<span class="wd">' + esc(String(x.d)) + (x.ans ? (' <b style="color:#c0392b;font-weight:600">' + esc(x.ans) + '</b>') : '') + '</span>'; }).join('') : '<span class="wd">没有</span>') + '</div>'
         + '<div class="wline"><span class="wt ok">对</span>' + (h.cd.length ? h.cd.map(function(x){ return '<span class="wd">' + esc(String(x.d)) + (x.ans ? (' <b style="color:#0b7a4b;font-weight:600">' + esc(x.ans) + '</b>') : '') + '</span>'; }).join('') : '<span class="wd">没有</span>') + '</div>';
-      if (STATE === 'study'){
+      if (STATE === 'study' || isWrong){
         body += '<div style="font-size:11.5px;color:#93a1b4;margin-top:8px">备注<span class="svd" id="svd_' + q.id + '"></span></div>'
           + '<textarea class="note2" data-q="' + q.id + '" placeholder="随便写，输入即保存">' + esc(D.notes[q.id] || '') + '</textarea>';
       }
