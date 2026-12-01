@@ -495,7 +495,7 @@
         + '<span class="cnt">' + (grad ? '已毕业' : (p.due ? '下次 ' + p.due : '')) + '</span>';
       var opts = (q.opts || []).map(function(o){ return '<div class="oo">' + esc(o) + '</div>'; }).join('');
       var body = '<div class="wq">' + esc(q.q || '') + '</div>' + opts;
-      if (STATE === 'study'){
+      if (STATE === 'study' || isWrong){
         body += '<div class="ansline">标准答案：<b>' + esc(ansText(q)) + '</b></div>';
         if (q.exp) body += '<div class="expl">解析：' + esc(q.exp) + '</div>';
       }
@@ -511,7 +511,7 @@
     html += '<div class="two"><div class="col"><div class="colh ok">✓ 对的（' + rightList.length + ' 题）</div>'
       + (rightList.length ? rightList.map(function(r, i){ return card(r, i, false); }).join('') : '<div class="meta" style="padding:8px 0">还没有全对的题。</div>')
       + '</div><div class="col"><div class="colh bad">✗ 错的 · 错题集（' + wrongList.length + ' 题）</div>'
-      + '<div class="meta" style="margin:2px 0 6px">错得最多的排最前；展开可见每次错、每次对的日期与当前档位。</div>'
+      + '<div class="meta" style="margin:2px 0 6px">错得最多的排最前；展开可见标准答案、解析、每次错/对日期与档位。</div>'
       + (wrongList.length ? wrongList.map(function(r, i){ return card(r, i, true); }).join('') : '<div class="meta" style="padding:8px 0">还没有错过的题，保持住。</div>')
       + '</div></div>';
     return html;
