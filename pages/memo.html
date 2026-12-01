@@ -122,15 +122,12 @@
     else if (MINOR_RE.test(m.text||'')) s -= 10;
     return s;
   }
+  function ordOf(m){ return m.order != null ? Number(m.order) : (Number(m.created)||0); }
   function sortList(list){
     return list.slice().sort(function(a,b){
       if (!!a.done !== !!b.done) return a.done ? 1 : -1;
       if (!!a.important !== !!b.important) return a.important ? -1 : 1;
-      var ta = msOf(a), tb = msOf(b);
-      if (ta == null && tb == null) return (b.created||0) - (a.created||0);
-      if (ta == null) return 1;
-      if (tb == null) return -1;
-      return ta - tb;   // 时间由早到晚（最新在最后），需要反向改 tb - ta
+      return ordOf(a) - ordOf(b);
     });
   }
   /* 全局最多一条重要：重要由用户手动指定；仅当数据里出现多条时收敛为评分最高的一条 */
@@ -214,6 +211,7 @@
 
   function render(){
     var list = markImportant();
+    if (list.some(function(x){ return x.order == null; })){ list.forEach(function(x,i){ x.order = i; }); save(list); }
     var fl = document.querySelector('input[name=fl]:checked').value;
     var q = ($('inSearch').value || '').trim().toLowerCase();
     var shown = sortList(list).filter(function(m){
@@ -241,7 +239,7 @@
         + '<div class="row1">'
         + '<input type="checkbox" data-done="' + m.id + '"' + (m.done?' checked':'') + ' style="margin-top:3px">'
         + '<div class="nm" style="font-weight:400;font-size:14.5px;' + (m.done?'text-decoration:line-through':'') + '">' + HUB.esc(m.text) + '</div>'
-        + '<div class="x"><a data-star="' + m.id + '">' + (m.important?'取消重要':'设为重要') + '</a>'
+        + '<div class="x"><a data-up="' + m.id + '" title="上移">↑</a><a data-down="' + m.id + '" title="下移">↓</a><a data-star="' + m.id + '">' + (m.important?'取消重要':'设为重要') + '</a>'
         + '<a data-txt="' + m.id + '">编辑</a>'
         + '<a class="del" data-del="' + m.id + '">删除</a></div></div>'
         + '<div class="src">' + f.txt.replace(f.txt, '<span class="' + f.cls + '">' + f.txt + '</span>') + ' ' + tags.join('') + '</div>'
@@ -286,6 +284,23 @@
     Array.prototype.forEach.call($('list').querySelectorAll('[data-txt]'), function(el){
       el.onclick = function(){ openTx(el.dataset.txt); };
     });
+    function move(id, dir){
+      var l = memos();
+      var arr = sortList(l).filter(function(x){ return !x.done; });
+      var idx = -1; arr.forEach(function(x,i){ if (x.id===id) idx=i; });
+      var other = idx + dir;
+      if (idx < 0 || other < 0 || other >= arr.length) return;
+      var a = arr[idx], b = arr[other];
+      var oa = a.order, ob = b.order;
+      a.order = ob; b.order = oa;
+      save(l); render();
+    }
+    Array.prototype.forEach.call($('list').querySelectorAll('[data-up]'), function(el){
+      el.onclick = function(){ move(el.dataset.up, -1); };
+    });
+    Array.prototype.forEach.call($('list').querySelectorAll('[data-down]'), function(el){
+      el.onclick = function(){ move(el.dataset.down, 1); };
+    });
   }
 
   /* 编辑：弹窗里同时改内容和提醒时间，手机上比 prompt 好用 */
@@ -318,7 +333,8 @@
     var t = ($('inText').value||'').trim();
     if (!t) { HUB.toast('先写内容'); return; }
     var list = memos();
-    list.push({ id:'m'+Date.now(), done:false, text:t, time:($('inTime').value||''), created:Date.now(), important:false });
+    var maxo = list.reduce(function(o,x){ return Math.max(o, Number(x.order)||0); }, -1);
+    list.push({ id:'m'+Date.now(), done:false, text:t, time:($('inTime').value||''), created:Date.now(), important:false, order:maxo+1 });
     save(list);
     $('inText').value = ''; $('inTime').value = '';
     HUB.toast('已添加');
@@ -349,6 +365,8 @@
         important: false
       };
       if (m.auto) item.auto = true;
+      var maxo = list.reduce(function(o,x){ return Math.max(o, Number(x.order)||0); }, -1);
+      item.order = maxo + 1;
       if (ids[item.id] || keys[keyOf(item)]){ skipped++; return; }
       ids[item.id] = true; keys[keyOf(item)] = true;
       list.push(item); added++;
