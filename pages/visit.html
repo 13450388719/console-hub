@@ -39,6 +39,11 @@
     <div class="cell"><div class="k">拜访日数</div><div class="v" id="sDays">0</div></div>
   </div>
 
+  <div class="panel" style="padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <button class="btn" id="btnComm">佣金记事</button>
+    <button class="btn" id="btnGift">礼品记事</button>
+    <span style="font-size:12px;color:#93a1b4">点开随记，内容自动保存到本页</span>
+  </div>
   <div class="panel">
     <div class="toolbar">
       <input type="search" id="q" placeholder="搜客户名 / 电话 / 地址 / 备注…" style="flex:1;min-width:180px">
@@ -218,6 +223,26 @@
     };
     m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
   }
+
+  function openNote(kind, title){
+    var d = data(), notes = d.notes || {};
+    var m = document.createElement('div'); m.className = 'mask';
+    m.innerHTML = '<div class="dlg" style="max-width:700px"><h3>' + title + '</h3>'
+      + '<p class="dlg-sub">随记内容保存到本页，刷新不丢</p>'
+      + '<textarea id="noteText" rows="9" style="width:100%;padding:10px;border:1px solid #d8e0ea;border-radius:10px;font-size:14px;line-height:1.6;resize:vertical">' + HUB.esc(notes[kind] || '') + '</textarea>'
+      + '<div class="dlg-foot"><button class="btn gray" id="nClose">取消</button><button class="btn" id="nSave">保存</button></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('#nClose').onclick = function(){ m.remove(); };
+    m.querySelector('#nSave').onclick = function(){
+      var dd = data(); dd.notes = dd.notes || {};
+      dd.notes[kind] = m.querySelector('#noteText').value.trim();
+      HUB.set('visits', dd);
+      m.remove(); HUB.toast('已保存');
+    };
+    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
+  }
+  $('btnComm').onclick = function(){ openNote('commission', '佣金记事'); };
+  $('btnGift').onclick = function(){ openNote('gift', '礼品记事'); };
 
   $('btnAdd').onclick = function(){ edit('v'+Date.now()); };
   $('btnOrder').onclick = function(){
