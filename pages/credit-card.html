@@ -245,8 +245,10 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
     });
     tb.innerHTML = l.map(function(c){
       var st = cardState(c);
-      return '<tr class="' + st.cls + '">'
-        + '<td><b>' + HUB.esc(c.bank) + '</b></td>'
+      var wrow = c.warn ? ' style="background:#fdecea"' : '';
+      var wname = c.warn ? ' style="color:#c0392b"' : '';
+      return '<tr class="' + st.cls + '"' + wrow + '>'
+        + '<td><b' + wname + '>' + HUB.esc(c.bank) + '</b></td>'
         + '<td class="num">' + (c.limit? (Number(c.limit)).toLocaleString('zh-CN') : '—') + '</td>'
         + '<td class="num">' + (c.billDay||'—') + '</td>'
         + '<td class="num">' + (c.dueDate||'—') + '</td>'
@@ -305,6 +307,7 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
       + '<div class="form-grid">'
       + '<div><label class="f">银行</label><input id="eBank" type="text" value="' + HUB.esc(c.bank) + '"></div>'
       + '<div><label class="f">备注</label><input id="eNote" type="text" value="' + HUB.esc(c.note||'') + '"></div>'
+      + '<div style="grid-column:1/-1"><label class="f" style="display:flex;align-items:center;gap:6px;font-weight:400"><input type="checkbox" id="eWarn" ' + (c.warn ? 'checked' : '') + '> 警示标红（卡片列表与出款区整行标红）</label></div>'
       + '<div><label class="f">额度（元）</label><input id="eLimit" type="number" step="0.01" value="' + (c.limit||'') + '"></div>'
       + '<div><label class="f">账单日（每月几号）</label><input id="eBillDay" type="number" min="1" max="28" value="' + (c.billDay||'') + '"></div>'
       + '<div><label class="f">还款日</label><input id="eDue" type="date" value="' + (c.dueDate||'') + '"></div>'
@@ -326,7 +329,8 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
         graceDays: Number(m.querySelector('#eGraceD').value)||0,
         graceHour: Number(m.querySelector('#eGraceH').value)||0,
         billAmount: Number(m.querySelector('#eBillAmt').value)||0,
-        remainLimit: m.querySelector('#eRemain').value === '' ? 0 : Number(m.querySelector('#eRemain').value)
+        remainLimit: m.querySelector('#eRemain').value === '' ? 0 : Number(m.querySelector('#eRemain').value),
+        warn: m.querySelector('#eWarn').checked
       };
       var l = cards();
       var idx = -1; l.forEach(function(x,i){ if (x.id === obj.id) idx = i; });
@@ -416,8 +420,8 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
     var tb = $('tblDebt').querySelector('tbody');
     tb.innerHTML = l.length ? l.map(function(c){
       var dl = dueLabel(c);
-      return '<tr>'
-        + '<td>' + HUB.esc(c.bank) + '</td>'
+      return '<tr' + (c.warn ? ' style="background:#fdecea"' : '') + '>'
+        + '<td><b' + (c.warn ? ' style="color:#c0392b"' : '') + '>' + HUB.esc(c.bank) + '</b></td>'
         + '<td>' + (c.dueDate || '—') + '<span class="' + dl.cls + '" style="font-size:12px;margin-left:6px">' + dl.txt + '</span></td>'
         + '<td class="num">' + money(c.billAmount) + '</td>'
         + '<td class="num" data-need="' + c.id + '">—</td>'
@@ -439,8 +443,10 @@ th[data-sort] .ar{color:#1a6ee0;font-size:10px;margin-left:1px}
       var d = nextBillDate(c);
       var gap = Math.round((d - t0)/864e5);
       var lim = limitOf(c);
-      return '<tr>'
-        + '<td>' + HUB.esc(c.bank) + '</td>'
+      var wrow = c.warn ? ' style="background:#fdecea"' : '';
+      var wname = c.warn ? ' style="color:#c0392b;font-weight:600"' : '';
+      return '<tr' + wrow + '>'
+        + '<td><b' + wname + '>' + HUB.esc(c.bank) + '</b></td>'
         + '<td>' + fmtDate(d) + '<span class="mini" style="display:block">' + gap + ' 天后出账</span></td>'
         + '<td><input type="number" step="0.01" data-lim="' + c.id + '" value="' + (lim ? lim : '') + '" placeholder="填剩余额度" style="width:100%;padding:6px 8px;border:1px solid #d8e0ea;border-radius:8px;font-size:14px"></td>'
         + '<td class="num" data-occ="' + c.id + '">—</td>'
