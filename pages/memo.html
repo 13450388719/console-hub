@@ -24,6 +24,10 @@
   .tx-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;}
 
 .grouphd{font-weight:600;font-size:13px;color:#3c5171;margin:16px 2px 0;padding:6px 10px;background:#f0f5ff;border-radius:8px}
+.mthumb{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #eceff4;cursor:pointer;margin-top:8px}
+.imgprev{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.imgprev img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #eceff4}
+.imgprev a{font-size:12.5px;color:#c0392b;cursor:pointer}
 </style>
 </head>
 <body>
@@ -54,6 +58,11 @@
       <div>
         <label class="f">提醒时间（可留空）</label>
         <input type="datetime-local" id="inTime">
+      </div>
+      <div style="grid-column:1/-1">
+        <label class="f">配图（可空）</label>
+        <input type="file" id="inImg" accept="image/*">
+        <div class="imgprev" id="inImgPrev" hidden></div>
       </div>
       <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">
         <button class="btn" id="btnAdd">添加</button>
@@ -87,6 +96,9 @@
     <textarea id="txArea" placeholder="把这条要记的事改清楚…"></textarea>
     <div class="tx-lab">提醒时间（留空 = 无时间）</div>
     <input type="datetime-local" id="txTime">
+    <div class="tx-lab">配图（可空）</div>
+    <input type="file" id="txImg" accept="image/*">
+    <div class="imgprev" id="txImgPrev" hidden></div>
     <div class="tx-btns">
       <button class="btn gray" id="txCancel" type="button">取消</button>
       <button class="btn" id="txSave" type="button">保存</button>
@@ -101,6 +113,36 @@
   var $ = function(id){ return document.getElementById(id); };
   function memos(){ return HUB.get('memos', []) || []; }
   function save(list){ HUB.set('memos', list); }
+
+  /* 选图压缩成 dataURL，控制体积，避免撑爆云端记录 */
+  function compressImg(file, cb){
+    var img = new Image(), fr = new FileReader();
+    fr.onload = function(){ img.src = fr.result; };
+    img.onload = function(){
+      var sc = Math.min(1, 720/Math.max(img.width, img.height));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(img.width*sc); cv.height = Math.round(img.height*sc);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      var d = cv.toDataURL('image/jpeg', 0.72);
+      if (d.length > 240000){
+        var sc2 = Math.min(1, 560/Math.max(img.width, img.height));
+        var cv2 = document.createElement('canvas');
+        cv2.width = Math.round(img.width*sc2); cv2.height = Math.round(img.height*sc2);
+        cv2.getContext('2d').drawImage(img, 0, 0, cv2.width, cv2.height);
+        d = cv2.toDataURL('image/jpeg', 0.6);
+      }
+      cb(d);
+    };
+    fr.readAsDataURL(file);
+  }
+  function renderPrev(el, dataUrl, onRemove){
+    if (!dataUrl){ el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = '<img src="' + dataUrl + '"><a type="button">移除图片</a>';
+    el.querySelector('a').onclick = onRemove;
+  }
+  var draftImg = '';   /* 新增备忘暂存图 */
+  var txImg = '';       /* 编辑弹窗暂存图 */
 
   var IMPORTANT_RE = /还款|宽限|逾期|征信|罚息|账单|缴费|保费|保险|医院|体检|到期|续费|还钱|转账/;
   var MINOR_RE = /优惠|会员|折扣|摞|领|免费|赠送|红包|券/;
@@ -243,6 +285,7 @@
         + '<a data-txt="' + m.id + '">编辑</a>'
         + '<a class="del" data-del="' + m.id + '">删除</a></div></div>'
         + '<div class="src">' + f.txt.replace(f.txt, '<span class="' + f.cls + '">' + f.txt + '</span>') + ' ' + tags.join('') + '</div>'
+        + (m.img ? '<img class="mthumb" src="' + m.img + '" data-mimg="' + m.id + '">' : '')
         + '</div>';
     }
 
@@ -284,6 +327,13 @@
     Array.prototype.forEach.call($('list').querySelectorAll('[data-txt]'), function(el){
       el.onclick = function(){ openTx(el.dataset.txt); };
     });
+    Array.prototype.forEach.call($('list').querySelectorAll('[data-mimg]'), function(el){
+      el.onclick = function(){
+        var m = document.createElement('div'); m.className = 'mask';
+        m.innerHTML = '<div class="dlg" style="max-width:700px;background:transparent;box-shadow:none"><img src="' + el.src + '" style="width:100%;border-radius:10px"></div>';
+        document.body.appendChild(m); m.onclick = function(){ m.remove(); };
+      };
+    });
     function move(id, dir){
       var l = memos();
       var arr = sortList(l).filter(function(x){ return !x.done; });
@@ -303,6 +353,15 @@
     });
   }
 
+  function refreshTxPrev(){
+    renderPrev($('txImgPrev'), txImg, function(){ txImg = ''; refreshTxPrev(); });
+  }
+  $('txImg').onchange = function(){
+    var f = $('txImg').files[0];
+    if (!f) return;
+    compressImg(f, function(d){ txImg = d; refreshTxPrev(); });
+  };
+
   /* 编辑：弹窗里同时改内容和提醒时间，手机上比 prompt 好用 */
   function openTx(id){
     var list = memos(), it = null;
@@ -311,6 +370,9 @@
     $('txDlg').dataset.id = id;
     $('txArea').value = it.text || '';
     $('txTime').value = (it.time || '').slice(0,16);
+    txImg = it.img || '';
+    $('txImg').value = '';
+    refreshTxPrev();
     $('txDlg').hidden = false;
     setTimeout(function(){ try { $('txArea').focus(); } catch(e){} }, 80);
   }
@@ -322,21 +384,33 @@
     if (!v){ HUB.toast('内容不能为空'); return; }
     var id = $('txDlg').dataset.id, l = memos(), hit = false;
     var t = ($('txTime').value || '').trim().slice(0,16);
-    l.forEach(function(x){ if (x.id !== id) return; x.text = v; x.time = t; x.created = x.created || Date.now(); hit = true; });
+    l.forEach(function(x){ if (x.id !== id) return; x.text = v; x.time = t; x.img = txImg; x.created = x.created || Date.now(); hit = true; });
     if (!hit){ closeTx(); return; }
     save(l); closeTx(); render(); HUB.toast('已保存修改');
   };
   $('txTime').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('txSave').click(); });
   $('txArea').addEventListener('keydown', function(e){ if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('txSave').click(); });
 
+  function refreshInPrev(){
+    renderPrev($('inImgPrev'), draftImg, function(){ draftImg = ''; refreshInPrev(); });
+  }
+  $('inImg').onchange = function(){
+    var f = $('inImg').files[0];
+    if (!f) return;
+    compressImg(f, function(d){ draftImg = d; refreshInPrev(); });
+  };
+  function clearInForm(){
+    $('inText').value = ''; $('inTime').value = ''; $('inImg').value = '';
+    draftImg = ''; refreshInPrev();
+  }
   $('btnAdd').onclick = function(){
     var t = ($('inText').value||'').trim();
     if (!t) { HUB.toast('先写内容'); return; }
     var list = memos();
     var maxo = list.reduce(function(o,x){ return Math.max(o, Number(x.order)||0); }, -1);
-    list.push({ id:'m'+Date.now(), done:false, text:t, time:($('inTime').value||''), created:Date.now(), important:false, order:maxo+1 });
+    list.push({ id:'m'+Date.now(), done:false, text:t, time:($('inTime').value||''), img:draftImg, created:Date.now(), important:false, order:maxo+1 });
     save(list);
-    $('inText').value = ''; $('inTime').value = '';
+    clearInForm();
     HUB.toast('已添加');
     render();
   };
@@ -362,7 +436,8 @@
         text: String(m.text),
         time: m.time || '',
         created: Number(m.created) || Date.now(),
-        important: false
+        important: false,
+        img: m.img || ''
       };
       if (m.auto) item.auto = true;
       var maxo = list.reduce(function(o,x){ return Math.max(o, Number(x.order)||0); }, -1);
