@@ -280,7 +280,7 @@
       return '<div class="scard' + (m.important?' hotmem':'') + (over && !m.important?' over':'') + '" style="margin-top:10px;' + (m.done?'opacity:.62':'') + '">'
         + '<div class="row1">'
         + '<input type="checkbox" data-done="' + m.id + '"' + (m.done?' checked':'') + ' style="margin-top:3px">'
-        + '<div class="nm" style="font-weight:400;font-size:14.5px;' + (m.done?'text-decoration:line-through':'') + '">' + HUB.esc(m.text) + '</div>'
+        + '<div class="nm" style="font-weight:400;font-size:14.5px;' + (m.done?'text-decoration:line-through':'') + '">' + HUB.esc(m.text || '配图备忘') + '</div>'
         + '<div class="x"><a data-up="' + m.id + '" title="上移">↑</a><a data-down="' + m.id + '" title="下移">↓</a><a data-star="' + m.id + '">' + (m.important?'取消重要':'设为重要') + '</a>'
         + '<a data-txt="' + m.id + '">编辑</a>'
         + '<a class="del" data-del="' + m.id + '">删除</a></div></div>'
@@ -381,7 +381,7 @@
   $('txDlg').addEventListener('click', function(e){ if (e.target === $('txDlg')) closeTx(); });
   $('txSave').onclick = function(){
     var v = ($('txArea').value || '').trim();
-    if (!v){ HUB.toast('内容不能为空'); return; }
+    if (!v && !txImg){ HUB.toast('内容和图片至少填一项'); return; }
     var id = $('txDlg').dataset.id, l = memos(), hit = false;
     var t = ($('txTime').value || '').trim().slice(0,16);
     l.forEach(function(x){ if (x.id !== id) return; x.text = v; x.time = t; x.img = txImg; x.created = x.created || Date.now(); hit = true; });
@@ -405,7 +405,7 @@
   }
   $('btnAdd').onclick = function(){
     var t = ($('inText').value||'').trim();
-    if (!t) { HUB.toast('先写内容'); return; }
+    if (!t && !draftImg){ HUB.toast('先写内容或选图片'); return; }
     var list = memos();
     var maxo = list.reduce(function(o,x){ return Math.max(o, Number(x.order)||0); }, -1);
     list.push({ id:'m'+Date.now(), done:false, text:t, time:($('inTime').value||''), img:draftImg, created:Date.now(), important:false, order:maxo+1 });
@@ -429,11 +429,11 @@
     list.forEach(function(m){ ids[m.id] = true; keys[keyOf(m)] = true; });
     var added = 0, skipped = 0;
     arr.forEach(function(m){
-      if (!m || !m.text){ skipped++; return; }
+      if (!m || (!m.text && !m.img)){ skipped++; return; }
       var item = {
         id: m.id || ('m' + (Number(m.created) || Date.now())),
         done: !!m.done,
-        text: String(m.text),
+        text: String(m.text || ''),
         time: m.time || '',
         created: Number(m.created) || Date.now(),
         important: false,
