@@ -32,6 +32,7 @@
       <button class="btn ghost" id="btnNew">＋ 新增</button>
       <a class="btn ghost" target="_blank" rel="noopener" href="https://my.feishu.cn/base/QMgBb1qORaNcVBsU58bcBIZRnhd">飞书</a>
       <a class="btn ghost" target="_blank" rel="noopener" href="https://lexiangla.com/pages/10f5a2d2519b4e5ca01b1d18a41bf791?company_from=b10747a0562a11f1adc2321d7b2198c0">乐享</a>
+      <button class="btn gray sm" id="btnDir">倒序 ↓</button>
     </div>
     <div id="tags" style="margin-top:12px"></div>
   </div>
@@ -88,7 +89,7 @@
       el.onclick = function(){ curTag = el.dataset.tag; render(); };
     });
 
-    var shown = sortItems(list, 'created', 'desc')
+    var shown = sortItems(list, 'created', $('btnDir').dataset.dir || 'desc')
       .filter(function(q){
         if (curTag && tagOf(q) !== curTag) return false;
         if (!curQ) return true;
@@ -267,7 +268,15 @@
       o.sort = { key: 'created', dir: 'desc', migrated: true };
       save(o);
     }
+    var dir = (o.sort && o.sort.dir) || 'desc';
+    $('btnDir').dataset.dir = dir;
+    $('btnDir').textContent = dir === 'desc' ? '倒序 ↓' : '正序 ↑';
   })();
+  $('btnDir').onclick = function(){
+    this.dataset.dir = this.dataset.dir === 'desc' ? 'asc' : 'desc';
+    this.textContent = this.dataset.dir === 'desc' ? '倒序 ↓' : '正序 ↑';
+    var o = items(); o.sort = { key: 'created', dir: this.dataset.dir, migrated: true }; save(o); render();
+  };
   $('btnSync').onclick = HUB.openSyncDialog;
 
   /* 手动同步提醒：落表要在对话里叫助手 */
