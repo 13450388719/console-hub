@@ -64,6 +64,13 @@
 .wt.ok{color:#178a53}
 .wd{display:inline-block;background:#f4f7fc;border-radius:5px;padding:1px 6px;margin:2px 4px 2px 0;color:#5c6f88}
 .hist{margin:6px 0 0;padding-left:16px;font-size:11.5px;color:#7c8ca3;line-height:1.6}
+.tier{display:inline-block;font-size:11px;border-radius:6px;padding:2px 7px;margin-left:6px}
+.tier.core{background:#eef4ff;color:#1a6ee0}
+.tier.select{background:#fff7e6;color:#8a5b00}
+.tier.old{background:#f1f5fb;color:#5b6d86}
+.tag-out{background:#fdeceb;color:#c0392b}
+.outdated-q{opacity:.55}
+.flagbtn{font:inherit;font-size:11px;border:1px solid #d5dbe5;background:#fff;color:#c23c3c;border-radius:6px;padding:2px 8px;margin-left:6px;cursor:pointer}
 .nav{display:flex;gap:8px;justify-content:space-between;margin-top:12px}
 .pill2{font-size:11px;color:#5b6d86;background:#f1f5fb;border-radius:20px;padding:3px 10px}
 .empty{color:#93a1b4;font-size:13px;padding:26px 0;text-align:center}
@@ -91,7 +98,7 @@
   <div class="hd">
     <div>
       <h1>📝 考试 · 认通基</h1>
-      <div class="sub">认证通用基础 · 真题间隔复习（1 → 3 → 7 → 15 → 毕业）</div>
+      <div class="sub">认证通用基础 · 间隔复习（1 → 3 → 7 → 15 → 毕业）｜主力 70% · 甄别 10% · 拓宽 20%｜冲突旧题标【过时】不进复习队列</div>
     </div>
     <div class="hd-right"><div class="sync" data-sync-badge><span class="dot"></span>检测中…</div></div>
   </div>
@@ -116,7 +123,7 @@
     <button class="btn" id="btnKp">知识点浓度</button>
   </div>
 
-  <div id="stage"><div class="empty">点「开始一组」开练。每组现抽 12 题、每份卷各出 1 题，组不存档；档位与笔记跟着每一题走。</div></div>
+  <div id="stage"><div class="empty">点「开始一组」开练。每组 12 题：主力 8 · 甄别 1 · 拓宽 3；主力卷可多题，甄别 / 拓宽每份卷最多 1 题。组不存档，档位与笔记跟着每一题走。与新版大纲冲突的旧题可在错题卡里标【过时】，只作阅读参考、不再进复习队列。</div></div>
   <footer style="text-align:center;color:#9aa8bb;font-size:11px;margin-top:28px">
     组是临时的，档位是永久的 · 答对升一档，15 天档答对即毕业；答错不管在哪档都回 1 天档
   </footer>
@@ -143,6 +150,7 @@
   if (!D.prog) D.prog = {};
   if (!D.notes) D.notes = {};
   if (!D.bank) D.bank = [];
+  if (!D.flag) D.flag = {};   // 过时标记：{ [id]: { outdated:1 } }，不进遗忘曲线队列
   function save(){ HUB.set('exam', D); }
   var FILE_BANK = { items: [] };
 
@@ -153,6 +161,22 @@
     return out;
   }
   function byId(id){ var l = items(); for (var i=0;i<l.length;i++) if (l[i].id===id) return l[i]; return null; }
+
+  /* ---------- 批次分层与过时标记 ---------- */
+  var CORE_KEYS = ['2025-10', '2026-04', '2026-10'];  // 核心主力（约 70%）
+  var SELECT_KEYS = ['2025-04'];                       // 甄别着做（约 10%）
+  // old：其余更早真题，用来拓宽题型、反复记忆易混定义（约 20%）
+  function paperKey(q){ return (q.id || '').split('_')[0] || q.paper || ''; }
+  function tierOf(q){
+    var k = paperKey(q);
+    if (CORE_KEYS.indexOf(k) >= 0) return 'core';
+    if (SELECT_KEYS.indexOf(k) >= 0) return 'select';
+    return 'old';
+  }
+  function tierLabel(tk){ return tk === 'core' ? '主力' : (tk === 'select' ? '甄别' : '拓宽'); }
+  function isOutdated(q){ return !!(q && (q.outdated || (D.flag[q.id] && D.flag[q.id].outdated))); }
+  function tierTag(q){ var tk = tierOf(q); return '<span class="tier ' + tk + '">' + tierLabel(tk) + '</span>'; }
+  function outTag(q){ return isOutdated(q) ? '<span class="tier tag-out">过时</span>' : ''; }
   function progOf(id){
     if (!D.prog[id]) D.prog[id] = { lv:0, due:today(), last:'', hist:[] };
     if (!D.prog[id].hist) D.prog[id].hist = [];
@@ -217,27 +241,37 @@
     return out;
   }
 
+  var QUOTA = { core: 8, select: 1, old: 3 };   // 主力约 70% / 甄别约 10% / 拓宽约 20%
   function pickSession(mock){
-    var all = items(), t = today();
+    var all = items().filter(function(q){ return !isOutdated(q); }), t = today();
     if (mock){
       var practiced = all.filter(function(q){ return D.prog[q.id]; });
       return { qs: onePerPaper(balance(practiced, N)), mock:true };
     }
-    var dueQ = [], fresh = [], later = [];
+    var buckets = { core:{due:[],fresh:[],later:[]}, select:{due:[],fresh:[],later:[]}, old:{due:[],fresh:[],later:[]} };
     all.forEach(function(q){
       var p = D.prog[q.id];
-      if (!p) fresh.push(q);
-      else if (p.lv >= GRAD) { /* 毕业不再出现 */ }
-      else if (p.due && p.due <= t) dueQ.push(q);
-      else later.push(q);
+      if (p && p.lv >= GRAD) return;                       // 毕业不再出现
+      var b = !p ? 'fresh' : ((p.due && p.due <= t) ? 'due' : 'later');
+      buckets[tierOf(q)][b].push(q);
     });
-    var a = onePerPaper(balance(dueQ, N).concat(balance(fresh, N)).concat(balance(later, N)));
-    if (a.length < N){
-      var have = {}; a.forEach(function(q){ have[q.id] = 1; });
-      var extra = shuffle(all.filter(function(q){ if (have[q.id]) return false; var p = D.prog[q.id]; return !(p && p.lv >= GRAD); }));
-      a = a.concat(extra.slice(0, N - a.length));
+    var picked = [], have = {};
+    ['core', 'select', 'old'].forEach(function(tk){
+      var pool = shuffle(buckets[tk].due.concat(buckets[tk].fresh).concat(buckets[tk].later));
+      // 主力卷允许同卷多题（向新大纲倾斜）；甄别 / 拓宽仍每份卷最多 1 题
+      var limited = tk === 'core' ? pool : onePerPaper(pool);
+      limited.slice(0, QUOTA[tk]).forEach(function(q){
+        if (!have[q.id]){ have[q.id] = 1; picked.push(q); }
+      });
+    });
+    if (picked.length < N){
+      var rest = shuffle(all.filter(function(q){
+        if (have[q.id]) return false;
+        var p = D.prog[q.id]; return !(p && p.lv >= GRAD);
+      }));
+      onePerPaper(rest).forEach(function(q){ if (picked.length < N) picked.push(q); });
     }
-    return { qs: a, mock:false };
+    return { qs: picked.slice(0, N), mock:false };
   }
 
   /* ---------- 会话状态 ---------- */
@@ -307,7 +341,7 @@
     stats();
     var st = $('stage');
     if (S.mode === 'kp'){ st.innerHTML = renderKp(); bindKp(); return; }
-    if (S.mode === 'done'){ st.innerHTML = renderDone(); bindKp(); bindNotes(); return; }
+    if (S.mode === 'done'){ st.innerHTML = renderDone(); bindKp(); bindNotes(); bindFlag(); return; }
     if (S.mode === 'idle'){ return; }
     if (S.result){ st.innerHTML = renderResult(); bindResult(); bindNotes(); return; }
     st.innerHTML = renderQuestion();
@@ -353,9 +387,10 @@
       extra = '<div class="meta">考试状态：只显示题干和选项，交卷才判。</div>';
     }
 
-    return '<div class="q">'
+    return '<div class="q' + (isOutdated(q) ? ' outdated-q' : '') + '">'
       + '<span class="tag">' + typeName + ' · 第 ' + (S.cur + 1) + '/' + S.qs.length + ' 题'
       + (S.mock ? ' · 模拟考' : '') + (q.paper ? (' · ' + esc(q.paper)) : '') + '</span>'
+      + tierTag(q) + outTag(q)
       + '<div class="stem">' + esc(q.q) + '</div>'
       + opts
       + res + extra
@@ -434,7 +469,8 @@
         return '<div class="yy">' + y + ' 年（' + byYear[y].length + ' 题）</div>'
           + byYear[y].sort(function(a,b){ return a.id.localeCompare(b.id); }).map(function(q){
               var tn = { single:'单选', multi:'多选', judge:'判断', essay:'问答' }[q.type] || '';
-              return '<div class="qi">' + (q.paper || '') + ' · ' + tn + '第' + q.id.split('_').pop() + '题　' + esc((q.q || '').slice(0, 46)) + '…</div>';
+              var out = isOutdated(q);
+              return '<div class="qi' + (out ? ' outdated-q' : '') + '">[' + tierLabel(tierOf(q)) + '] ' + (out ? '【过时】' : '') + (q.paper || '') + ' · ' + tn + '第' + q.id.split('_').pop() + '题　' + esc((q.q || '').slice(0, 46)) + '…</div>';
             }).join('');
       }).join('');
       html += '<div class="kp" data-kp="' + idx + '"><div class="hd2"><b>' + esc(r.k) + '</b><span class="cnt">' + r.list.length + ' 题</span></div>'
@@ -489,12 +525,17 @@
       var q = r.q, p = r.p, h = r.h;
       var tn = { single:'单选', multi:'多选', judge:'判断', essay:'问答' }[q.type] || '';
       var grad = (p.lv || 0) >= GRAD;
+      var out = isOutdated(q);
       var head = '<b>' + (q.paper || '') + ' · ' + tn + '第' + q.id.split('_').pop() + '题</b>'
+        + tierTag(q)
         + '<span class="dv' + (grad ? ' g' : '') + '">' + lvName(p.lv || 0) + '</span>'
         + (isWrong ? '<span class="wbad">错 ' + h.w + '</span><span class="wok">对 ' + h.c + '</span>' : '')
-        + '<span class="cnt">' + (grad ? '已毕业' : (p.due ? '下次 ' + p.due : '')) + '</span>';
+        + '<span class="cnt">' + (grad ? '已毕业' : (p.due ? '下次 ' + p.due : '')) + '</span>'
+        + (out ? '<span class="tier tag-out">过时</span>' : '')
+        + '<button class="flagbtn" data-flag="' + q.id + '">' + (out ? '取消过时' : '标过时') + '</button>';
       var opts = (q.opts || []).map(function(o){ return '<div class="oo">' + esc(o) + '</div>'; }).join('');
-      var body = '<div class="wq">' + esc(q.q || '') + '</div>' + opts;
+      var body = (out ? '<div class="ansline" style="background:#fdeceb;color:#c0392b">已标【过时】：与新版大纲冲突，仅作阅读参考，不再进入遗忘曲线复习队列。</div>' : '')
+        + '<div class="wq">' + esc(q.q || '') + '</div>' + opts;
       if (STATE === 'study' || isWrong){
         body += '<div class="ansline">标准答案：<b>' + esc(ansText(q)) + '</b></div>';
         if (q.exp) body += '<div class="expl">解析：' + esc(q.exp) + '</div>';
@@ -505,7 +546,7 @@
         body += '<div style="font-size:11.5px;color:#93a1b4;margin-top:8px">备注<span class="svd" id="svd_' + q.id + '"></span></div>'
           + '<textarea class="note2" data-q="' + q.id + '" placeholder="随便写，输入即保存">' + esc(D.notes[q.id] || '') + '</textarea>';
       }
-      return '<div class="kp" data-x="' + idx + '"><div class="hd2">' + head + '</div><div class="body2">' + body + '</div></div>';
+      return '<div class="kp' + (out ? ' outdated-q' : '') + '" data-x="' + idx + '"><div class="hd2">' + head + '</div><div class="body2">' + body + '</div></div>';
     }
 
     html += '<div class="two"><div class="col"><div class="colh ok">✓ 对的（' + rightList.length + ' 题）</div>'
@@ -517,6 +558,17 @@
     return html;
   }
 
+  function bindFlag(){
+    Array.prototype.forEach.call($('stage').querySelectorAll('[data-flag]'), function(b){
+      b.onclick = function(){
+        var id = b.getAttribute('data-flag');
+        if (!D.flag[id]) D.flag[id] = {};
+        D.flag[id].outdated = D.flag[id].outdated ? 0 : 1;
+        if (!D.flag[id].outdated) delete D.flag[id];
+        save(); render();
+      };
+    });
+  }
   function bindNotes(){
     Array.prototype.forEach.call($('stage').querySelectorAll('.note2'), function(el){
       var id = el.getAttribute('data-q');
@@ -539,6 +591,7 @@
       out.records.push({
         id:q.id, paper:q.paper, year:q.year, type:q.type, q:q.q, opts:q.opts, ans:q.ans, kp:q.kp,
         note: D.notes[q.id] || '',
+        outdated: isOutdated(q) ? 1 : 0,
         lv: p ? p.lv : null, due: p ? p.due : null, last: p ? p.last : null,
         hist: p ? p.hist : []
       });
@@ -559,6 +612,8 @@
     recs.forEach(function(r){
       if (!r || !r.id) return;
       if (r.note){ D.notes[r.id] = r.note; notes++; }
+      if (r.outdated){ D.flag[r.id] = { outdated: 1 }; }
+      else if (D.flag[r.id]){ delete D.flag[r.id]; }
       if (r.lv != null){
         var p = D.prog[r.id];
         var hist = r.hist || [];
