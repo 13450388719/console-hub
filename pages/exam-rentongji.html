@@ -98,7 +98,7 @@
   <div class="hd">
     <div>
       <h1>📝 考试 · 认通基</h1>
-      <div class="sub">认证通用基础 · 间隔复习（1 → 3 → 7 → 15 → 毕业）｜主力 70% · 甄别 10% · 拓宽 20%｜冲突旧题标【过时】不进复习队列</div>
+      <div class="sub">认证通用基础 · 间隔复习（1 → 3 → 7 → 15 → 毕业）｜主力 60% · 甄别 15% · 拓宽 25%｜冲突旧题标【废弃】不进复习流</div>
     </div>
     <div class="hd-right"><div class="sync" data-sync-badge><span class="dot"></span>检测中…</div></div>
   </div>
@@ -123,7 +123,7 @@
     <button class="btn" id="btnKp">知识点浓度</button>
   </div>
 
-  <div id="stage"><div class="empty">点「开始一组」开练。每组 12 题：主力 8 · 甄别 1 · 拓宽 3；主力卷可多题，甄别 / 拓宽每份卷最多 1 题。组不存档，档位与笔记跟着每一题走。与新版大纲冲突的旧题可在错题卡里标【过时】，只作阅读参考、不再进复习队列。</div></div>
+  <div id="stage"><div class="empty">点「开始一组」开练。每组 12 题：主力 7 · 甄别 2 · 拓宽 3；拓宽池每份卷最多 1 题，主力 / 甄别卷量小可重复抽。组不存档，档位与笔记跟着每一题走。与新版大纲冲突的旧题可在错题卡里标【废弃】，只作阅读参考、不再进复习流。</div></div>
   <footer style="text-align:center;color:#9aa8bb;font-size:11px;margin-top:28px">
     组是临时的，档位是永久的 · 答对升一档，15 天档答对即毕业；答错不管在哪档都回 1 天档
   </footer>
@@ -150,7 +150,7 @@
   if (!D.prog) D.prog = {};
   if (!D.notes) D.notes = {};
   if (!D.bank) D.bank = [];
-  if (!D.flag) D.flag = {};   // 过时标记：{ [id]: { outdated:1 } }，不进遗忘曲线队列
+  if (!D.flag) D.flag = {};   // 废弃标记：{ [id]: { outdated:1 } }，不进遗忘曲线队列
   function save(){ HUB.set('exam', D); }
   var FILE_BANK = { items: [] };
 
@@ -162,10 +162,10 @@
   }
   function byId(id){ var l = items(); for (var i=0;i<l.length;i++) if (l[i].id===id) return l[i]; return null; }
 
-  /* ---------- 批次分层与过时标记 ---------- */
-  var CORE_KEYS = ['2025-10', '2026-04', '2026-10'];  // 核心主力（约 70%）
-  var SELECT_KEYS = ['2025-04'];                       // 甄别着做（约 10%）
-  // old：其余更早真题，用来拓宽题型、反复记忆易混定义（约 20%）
+  /* ---------- 批次分层与废弃标记 ---------- */
+  var CORE_KEYS = ['2025-10', '2026-04'];            // 两场纯新版大纲，核心主力（约 60%）；2026.10 卷待入库后补进
+  var SELECT_KEYS = ['2025-04'];                       // 旧大纲场次，只挑与新版一致的考点（约 15%）
+  // old：其余更早真题，打磨易混概念、拓展题型（约 25%）
   function paperKey(q){ return (q.id || '').split('_')[0] || q.paper || ''; }
   function tierOf(q){
     var k = paperKey(q);
@@ -176,7 +176,7 @@
   function tierLabel(tk){ return tk === 'core' ? '主力' : (tk === 'select' ? '甄别' : '拓宽'); }
   function isOutdated(q){ return !!(q && (q.outdated || (D.flag[q.id] && D.flag[q.id].outdated))); }
   function tierTag(q){ var tk = tierOf(q); return '<span class="tier ' + tk + '">' + tierLabel(tk) + '</span>'; }
-  function outTag(q){ return isOutdated(q) ? '<span class="tier tag-out">过时</span>' : ''; }
+  function outTag(q){ return isOutdated(q) ? '<span class="tier tag-out">废弃</span>' : ''; }
   function progOf(id){
     if (!D.prog[id]) D.prog[id] = { lv:0, due:today(), last:'', hist:[] };
     if (!D.prog[id].hist) D.prog[id].hist = [];
@@ -241,7 +241,7 @@
     return out;
   }
 
-  var QUOTA = { core: 8, select: 1, old: 3 };   // 主力约 70% / 甄别约 10% / 拓宽约 20%
+  var QUOTA = { core: 7, select: 2, old: 3 };   // 主力约 60% / 甄别约 15% / 拓宽约 25%（12 题取整）
   function pickSession(mock){
     var all = items().filter(function(q){ return !isOutdated(q); }), t = today();
     if (mock){
@@ -258,8 +258,8 @@
     var picked = [], have = {};
     ['core', 'select', 'old'].forEach(function(tk){
       var pool = shuffle(buckets[tk].due.concat(buckets[tk].fresh).concat(buckets[tk].later));
-      // 主力卷允许同卷多题（向新大纲倾斜）；甄别 / 拓宽仍每份卷最多 1 题
-      var limited = tk === 'core' ? pool : onePerPaper(pool);
+      // 主力、甄别卷量小，允许同卷多题；拓宽池每份卷最多 1 题，保证题型摊平
+      var limited = (tk === 'core' || tk === 'select') ? pool : onePerPaper(pool);
       limited.slice(0, QUOTA[tk]).forEach(function(q){
         if (!have[q.id]){ have[q.id] = 1; picked.push(q); }
       });
@@ -470,7 +470,7 @@
           + byYear[y].sort(function(a,b){ return a.id.localeCompare(b.id); }).map(function(q){
               var tn = { single:'单选', multi:'多选', judge:'判断', essay:'问答' }[q.type] || '';
               var out = isOutdated(q);
-              return '<div class="qi' + (out ? ' outdated-q' : '') + '">[' + tierLabel(tierOf(q)) + '] ' + (out ? '【过时】' : '') + (q.paper || '') + ' · ' + tn + '第' + q.id.split('_').pop() + '题　' + esc((q.q || '').slice(0, 46)) + '…</div>';
+              return '<div class="qi' + (out ? ' outdated-q' : '') + '">[' + tierLabel(tierOf(q)) + '] ' + (out ? '【废弃】' : '') + (q.paper || '') + ' · ' + tn + '第' + q.id.split('_').pop() + '题　' + esc((q.q || '').slice(0, 46)) + '…</div>';
             }).join('');
       }).join('');
       html += '<div class="kp" data-kp="' + idx + '"><div class="hd2"><b>' + esc(r.k) + '</b><span class="cnt">' + r.list.length + ' 题</span></div>'
@@ -531,10 +531,10 @@
         + '<span class="dv' + (grad ? ' g' : '') + '">' + lvName(p.lv || 0) + '</span>'
         + (isWrong ? '<span class="wbad">错 ' + h.w + '</span><span class="wok">对 ' + h.c + '</span>' : '')
         + '<span class="cnt">' + (grad ? '已毕业' : (p.due ? '下次 ' + p.due : '')) + '</span>'
-        + (out ? '<span class="tier tag-out">过时</span>' : '')
-        + '<button class="flagbtn" data-flag="' + q.id + '">' + (out ? '取消过时' : '标过时') + '</button>';
+        + (out ? '<span class="tier tag-out">废弃</span>' : '')
+        + '<button class="flagbtn" data-flag="' + q.id + '">' + (out ? '取消废弃' : '标废弃') + '</button>';
       var opts = (q.opts || []).map(function(o){ return '<div class="oo">' + esc(o) + '</div>'; }).join('');
-      var body = (out ? '<div class="ansline" style="background:#fdeceb;color:#c0392b">已标【过时】：与新版大纲冲突，仅作阅读参考，不再进入遗忘曲线复习队列。</div>' : '')
+      var body = (out ? '<div class="ansline" style="background:#fdeceb;color:#c0392b">已标【废弃】：与新版大纲冲突，仅作阅读参考，不再进入遗忘曲线复习流。</div>' : '')
         + '<div class="wq">' + esc(q.q || '') + '</div>' + opts;
       if (STATE === 'study' || isWrong){
         body += '<div class="ansline">标准答案：<b>' + esc(ansText(q)) + '</b></div>';
