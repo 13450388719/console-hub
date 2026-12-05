@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提示词</title>
+<link rel="stylesheet" href="../shared/hub.css?v=20261116h">
+<style>
+  .pt-list{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+  .pt-card{background:#fff;border-radius:12px;padding:13px 14px;box-shadow:0 2px 10px rgba(26,60,110,.07);border-top:3px solid #6f8fc4}
+  .pt-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .pt-no{font-weight:700;color:#1a3c6e;font-size:14px}
+  .pt-meta{font-size:11.5px;color:#98a4b5}
+  .pt-ops{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .pt-ops button{font-size:12px;padding:5px 9px;border-radius:7px;border:1px solid #d5dbe5;background:#fff;color:#1a6ee0;cursor:pointer;font-family:inherit;line-height:1.3}
+  .pt-ops button:hover{background:#f0f6ff;border-color:#b9cbe6}
+  .pt-ops button.del{color:#c0392b;border-color:#e7b9b3}
+  .pt-ops button.del:hover{background:#fdf4f3}
+  .pt-card textarea.pt-box{width:100%;font-size:15px;line-height:1.7;border:1px solid #e3e9f2;border-radius:9px;padding:10px 11px;background:#fafbfe;resize:vertical;min-height:64px}
+  .pt-card textarea.pt-box:focus{background:#fff}
+  .pt-full{max-width:760px;display:flex;flex-direction:column;gap:12px}
+  .pt-full textarea{flex:1;min-height:46vh;font-size:16px;line-height:1.8}
+  .pt-count{font-size:12px;color:#93a1b4;margin-left:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="backbar"><a class="back" href="../个人中控台.html">← 返回中控台</a></div>
+  <div class="hd">
+    <h1>💬 提示词库</h1>
+    <div class="sub">常用提示词随手存 · 输入即保存 · 可搜索 · 上下移排序 · 一键复制 / 全屏编辑 / 删除</div>
+  </div>
+  <div class="syncbar">
+    <div class="sync" data-sync-badge><span class="dot"></span>检测中…</div>
+    <button class="btn-mini" id="btnSync">同步设置</button>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="搜索提示词内容…" style="flex:1;min-width:180px">
+      <button class="btn ghost" id="btnNew">＋ 新增提示词</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>📋 提示词列表</span><span class="grow"></span><span class="pt-count" id="cnt"></span></div>
+    <div class="pt-list" id="list"></div>
+  </div>
+
+  <div class="footer-f">输入内容后自动保存到本机浏览器；开启多设备同步后随云端一起备份。上下箭头调整顺序，列表顺序即保存顺序。</div>
+</div>
+
+<script src="../data/seed.js?v=20261116h"></script>
+<script src="../shared/hub.js?v=20261126a"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var curQ = '';
+
+  function load(){ return HUB.get('prompts', { items: [] }); }
+  function save(o){ HUB.set('prompts', o); }
+  function byId(o, id){ return (o.items||[]).filter(function(x){ return x.id === id; })[0]; }
+
+  function upsert(id, text){
+    var o = load(), it = byId(o, id);
+    if (!it) return;
+    it.text = text;
+    it.updatedAt = HUB.nowStamp();
+    save(o);
+  }
+
+  function visible(list){
+    if (!curQ) return list;
+    return list.filter(function(x){ return (x.text||'').toLowerCase().indexOf(curQ) >= 0; });
+  }
+
+  function render(){
+    var o = load(), list = o.items || [];
+    var shown = visible(list);
+    $('cnt').textContent = '显示 ' + shown.length + ' / ' + list.length + ' 条';
+
+    if (!list.length){
+      $('list').innerHTML = '<div class="empty">还没有提示词，点上方「＋ 新增提示词」加第一条。</div>';
+      return;
+    }
+    if (!shown.length){
+      $('list').innerHTML = '<div class="empty">没有含「' + HUB.esc(curQ) + '」的提示词。</div>';
+      return;
+    }
+
+    var html = shown.map(function(x, i){
+      var realIdx = list.indexOf(x);
+      var when = x.updatedAt || x.createdAt || '';
+      return '<div class="pt-card" data-id="' + x.id + '">'
+        + '<div class="pt-head">'
+        +   '<span class="pt-no">提示词 #' + (realIdx + 1) + '</span>'
+        +   (when ? '<span class="pt-meta">' + HUB.esc(when) + '</span>' : '')
+        +   '<span class="pt-ops">'
+        +     '<button data-move="up" title="上移">↑</button>'
+        +     '<button data-move="down" title="下移">↓</button>'
+        +     '<button data-copy title="复制全部内容">📋 复制</button>'
+        +     '<button data-full title="全屏查看 / 修改">⛶ 全屏</button>'
+        +     '<button class="del" data-del title="删除">🗑 删除</button>'
+        +   '</span>'
+        + '</div>'
+        + '<textarea class="pt-box" data-box rows="3" placeholder="在这里写提示词…">' + HUB.esc(x.text||'') + '</textarea>'
+        + '</div>';
+    }).join('');
+    $('list').innerHTML = html;
+
+    Array.prototype.forEach.call($('list').querySelectorAll('.pt-card'), function(card){
+      var id = card.dataset.id;
+      var box = card.querySelector('[data-box]');
+
+      box.addEventListener('input', function(){ upsert(id, box.value); });
+
+      card.querySelector('[data-copy]').onclick = function(){ copyText(box.value, card); };
+      card.querySelector('[data-full]').onclick = function(){ openFull(id, box.value); };
+      card.querySelector('[data-del]').onclick = function(){ delItem(id); };
+      card.querySelector('[data-move="up"]').onclick = function(){ move(id, -1); };
+      card.querySelector('[data-move="down"]').onclick = function(){ move(id, 1); };
+    });
+  }
+
+  function copyText(text, card){
+    var t = (text||'').trim();
+    if (!t){ HUB.toast('这条还是空的，无可复制内容'); return; }
+    function done(){ HUB.toast('已复制到剪贴板'); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch(e){ HUB.toast('复制失败，请手动选择复制'); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else { fallback(); }
+  }
+
+  function move(id, dir){
+    var o = load(), list = o.items || [];
+    var i = list.findIndex(function(x){ return x.id === id; });
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    var t = list[i]; list[i] = list[j]; list[j] = t;
+    save(o); render();
+  }
+
+  function delItem(id){
+    var o = load(), it = byId(o, id);
+    if (!it) return;
+    var label = (it.text||'').trim();
+    if (!confirm('删除这条提示词' + (label ? '？' : '（内容为空）？'))) return;
+    o.items = (o.items||[]).filter(function(x){ return x.id !== id; });
+    save(o); render(); HUB.toast('已删除');
+  }
+
+  function openFull(id, text){
+    var m = document.createElement('div');
+    m.className = 'mask';
+    m.innerHTML = '<div class="dlg pt-full">'
+      + '<h3>⛶ 全屏编辑提示词</h3>'
+      + '<textarea id="fullBox" placeholder="在这里写提示词…">' + HUB.esc(text||'') + '</textarea>'
+      + '<div class="dlg-foot">'
+      +   '<button class="btn gray" id="fCopy">📋 复制</button>'
+      +   '<button class="btn" id="fClose">完成</button>'
+      + '</div></div>';
+    document.body.appendChild(m);
+    var ta = m.querySelector('#fullBox');
+    ta.focus();
+
+    ta.addEventListener('input', function(){ upsert(id, ta.value); });
+
+    m.querySelector('#fCopy').onclick = function(){ copyText(ta.value); };
+    function close(){
+      upsert(id, ta.value);
+      m.remove(); render();
+    }
+    m.querySelector('#fClose').onclick = close;
+    m.addEventListener('click', function(e){ if (e.target === m) close(); });
+  }
+
+  $('btnNew').onclick = function(){
+    var o = load();
+    o.items = o.items || [];
+    var now = HUB.nowStamp();
+    o.items.unshift({ id: HUB.uid('p_'), text: '', createdAt: now, updatedAt: now });
+    save(o); render();
+    var first = $('list').querySelector('[data-box]');
+    if (first) first.focus();
+  };
+
+  $('q').oninput = function(){ curQ = this.value.trim().toLowerCase(); render(); };
+  $('btnSync').onclick = HUB.openSyncDialog;
+
+  HUB.onRemote(function(){ render(); });
+  render();
+})();
+</script>
+</body>
+</html>
