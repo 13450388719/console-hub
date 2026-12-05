@@ -452,16 +452,16 @@
 
   /* ---------- 知识点浓度 ---------- */
   function renderKp(){
-    var all = items(), map = {};
+    var all = items().filter(function(q){ return CORE_KEYS.indexOf(paperKey(q)) >= 0; }), map = {};
     all.forEach(function(q){
       var ks = q.kp && q.kp.length ? q.kp : ['未分类'];
       ks.forEach(function(k){ (map[k] = map[k] || []).push(q); });
     });
     var rows = Object.keys(map).map(function(k){ return { k:k, list:map[k] }; })
       .sort(function(a,b){ return b.list.length - a.list.length || a.k.localeCompare(b.k); });
-    if (!rows.length) return '<div class="empty">题库为空，先导入题目。</div>';
+    if (!rows.length) return '<div class="empty">两场主力卷（2025.10、2026.04）还没有题目。</div>';
     var html = '<div class="q" style="padding:12px"><div class="stem" style="font-size:15px"><b>知识点浓度</b></div>'
-      + '<div class="meta">以知识点为单位，统计 ' + (FILE_BANK.items.length + D.bank.length) + ' 题里各知识点的出现次数；点开看每一年以什么题出现。按次数从多到少排。</div></div>';
+      + '<div class="meta">只统计两场主力卷（2025.10、2026.04）共 ' + all.length + ' 题里各知识点的出现次数；点开看每场以什么题出现，按次数从多到少排。</div></div>';
     rows.forEach(function(r, idx){
       var byYear = {};
       r.list.forEach(function(q){ var y = q.year || '未知'; (byYear[y] = byYear[y] || []).push(q); });
