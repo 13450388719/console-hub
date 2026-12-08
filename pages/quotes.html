@@ -251,9 +251,11 @@
       + (q.note?'<div class="hint">'+HUB.esc(q.note)+'</div>':'')
       + (q.source?'<div class="hint">—— '+HUB.esc(q.source)+'</div>':'')
       + '<div class="dlg-foot"><button class="btn gray" id="rm">关掉</button>'
+      + '<button class="btn ghost" id="re">✏️ 修改此条</button>'
       + '<button class="btn" id="rp">再抽一句</button></div></div>';
     document.body.appendChild(m);
     m.querySelector('#rm').onclick = function(){ m.remove(); };
+    m.querySelector('#re').onclick = function(){ m.remove(); openEditor(q.id); };
     m.querySelector('#rp').onclick = function(){ m.remove(); $('btnRandom').click(); };
     m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
   };
