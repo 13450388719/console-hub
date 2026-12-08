@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>性格处事</title>
+<link rel="stylesheet" href="../shared/hub.css?v=20261116h">
+<style>
+  .pa-wrap{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+  .pa-card{background:#fff;border-radius:12px;padding:14px 15px;box-shadow:0 2px 10px rgba(26,60,110,.07)}
+  .pa-card h3{font-size:14px;color:#1a3c6e;margin-bottom:10px}
+  .pa-row{display:flex;gap:8px;flex-wrap:wrap;font-size:13.5px;line-height:1.8}
+  .pa-row .k{color:#5b7089;min-width:74px}
+  .pa-row .v{flex:1;min-width:200px}
+  .pa-link{color:#1a6ee0;text-decoration:none;word-break:break-all}
+  .pa-link:hover{text-decoration:underline}
+  .pa-tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:7px;background:#f0f6ff;color:#1a6ee0;border:1px solid #b9cbe6}
+  .pa-empty{font-size:13px;color:#93a1b4;line-height:1.8}
+  .pa-note{font-size:12.5px;color:#5b7089;line-height:1.8}
+  .pa-note b{color:#1a3c6e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="backbar"><a class="back" href="../个人中控台.html">← 返回中控台</a></div>
+  <div class="hd">
+    <h1>🧭 性格处事</h1>
+    <div class="sub">本人性格、处事方式与决策内核的长期归档区，独立私有仓库，供其他 Agent 读取与补资料</div>
+  </div>
+
+  <div class="pa-wrap">
+    <div class="pa-card">
+      <h3>📦 归档仓库</h3>
+      <div class="pa-row"><span class="k">仓库名</span><span class="v">personality-archive</span></div>
+      <div class="pa-row"><span class="k">地址</span><span class="v"><a class="pa-link" href="https://github.com/13450388719/personality-archive" target="_blank" rel="noopener">https://github.com/13450388719/personality-archive</a></span></div>
+      <div class="pa-row"><span class="k">当前状态</span><span class="v"><span class="pa-tag">🔒 私有 · 关闭态（外部匿名不可见）</span></span></div>
+      <div class="pa-row"><span class="k">目录</span><span class="v"><code>profiles/</code> 性格处事主资料 · <code>profiles/index.md</code> 资料索引 · <code>misc/</code> 其他素材</span></div>
+    </div>
+
+    <div class="pa-card">
+      <h3>📋 资料索引</h3>
+      <div class="pa-empty">首份性格处事正文待补充。收到资料后归档到 <code>profiles/</code>，并在 <code>profiles/index.md</code> 登记标题、日期与一句话摘要。</div>
+    </div>
+
+    <div class="pa-card">
+      <h3>🔑 访问开关</h3>
+      <div class="pa-note">
+        <p><b>关闭（默认）：</b>仓库保持私有，外部匿名访问不了、读不到。</p>
+        <p><b>打开：</b>需要存取或让其他 Agent 读取时，提前说一声，我把仓库切到公开，匿名链接即可读取；用完再切回私有。公开态不要长期挂放敏感内容。</p>
+      </div>
+    </div>
+
+    <div class="pa-card">
+      <h3>🗄 备份</h3>
+      <div class="pa-note">GitHub 远端为主存，保留提交历史；另有每日快照备份环，防止单端丢失。</div>
+    </div>
+  </div>
+
+  <div class="footer-f">本页为归档入口说明；资料正文存放在独立 GitHub 仓库，不在本机浏览器本地保存。</div>
+</div>
+</body>
+</html>
