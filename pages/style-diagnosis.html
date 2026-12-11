@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 素人改造计划 · 形象诊断</title>
+<link rel="stylesheet" href="../shared/hub.css?v=20261116h">
+<style>
+  .diag-hero{text-align:center;padding:18px 0 6px}
+  .diag-hero .kick{font-size:12px;color:#1a6ee0;letter-spacing:2px}
+  .diag-hero h1{font-size:23px;color:#1a3c6e;font-weight:700;margin:8px 0 6px}
+  .diag-hero p{font-size:13px;color:#6b7b91;line-height:1.7;max-width:420px;margin:0 auto}
+  .feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .feat{background:#fff;border:1px solid rgba(26,60,110,.08);border-radius:12px;padding:13px 14px;box-shadow:0 2px 8px rgba(26,60,110,.05)}
+  .feat .f-ico{font-size:20px}
+  .feat h3{font-size:14px;color:#1a3c6e;margin:6px 0 4px}
+  .feat p{font-size:12px;color:#6b7b91;line-height:1.6}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:16px}
+  .chip{font-size:12px;color:#5b7089;background:#f4f8ff;border:1px solid #dce8f7;border-radius:999px;padding:5px 11px}
+
+  .steps{display:flex;gap:6px;margin:16px 0 14px}
+  .step{flex:1;height:6px;border-radius:999px;background:#e3eaf3}
+  .step.on{background:#1a6ee0}
+  .q-title{font-size:18px;font-weight:700;color:#1a3c6e;margin-bottom:4px}
+  .q-sub{font-size:12.5px;color:#8a94a6;margin-bottom:14px}
+
+  .group-label{font-size:12.5px;color:#5b7089;margin:14px 0 8px;font-weight:600}
+  .num-row{display:flex;gap:10px}
+  .num-box{flex:1;background:#fff;border:1px solid #e3eaf3;border-radius:12px;padding:12px 13px}
+  .num-box label{font-size:12px;color:#6b7b91}
+  .num-box input{width:100%;background:transparent;border:none;color:#1a3c6e;font-size:19px;font-weight:700;margin-top:5px;outline:none}
+  .num-box .unit{font-size:12px;color:#93a1b4;font-weight:400}
+  .num-tip{font-size:11.5px;color:#98a4b5;margin-top:8px;line-height:1.6}
+
+  .photo-box{border:1.5px dashed #c4d4e8;border-radius:14px;padding:20px 14px;text-align:center;cursor:pointer;background:#f8fbff}
+  .photo-box .p-ico{font-size:26px}
+  .photo-box p{margin-top:6px;font-size:13px;color:#5b7089}
+  .photo-box img{max-width:100%;border-radius:12px;margin-top:8px}
+  .photo-hint{font-size:11.5px;color:#98a4b5;margin-top:8px}
+
+  .slider-box{background:#fff;border:1px solid #e3eaf3;border-radius:12px;padding:14px 15px;margin-top:10px}
+  .slider-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .slider-top label{font-size:13.5px;color:#1a3c6e}
+  .slider-top b{font-size:14px;color:#1a6ee0;min-width:32px;text-align:right}
+  .slider-box input[type=range]{width:100%;accent-color:#1a6ee0}
+  .slider-scale{display:flex;justify-content:space-between;font-size:11px;color:#98a4b5;margin-top:3px}
+
+  .report-head{padding:20px 0 10px;text-align:center}
+  .avatar{width:84px;height:84px;border-radius:50%;margin:0 auto 12px;background:#eef3fa;border:2px solid #1a6ee0;display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .score-big{font-size:38px;font-weight:800;color:#1a6ee0}
+  .score-sub{color:#6b7b91;font-size:12.5px;margin-top:2px}
+  .style-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .st{font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 13px;background:#f0f6ff;border:1px solid #bcd6f5;color:#1a5ec7}
+
+  .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .metric{background:#f8fbff;border:1px solid #e3eaf3;border-radius:12px;padding:11px 13px}
+  .metric .m-label{font-size:11.5px;color:#8a94a6}
+  .metric .m-val{font-size:15px;font-weight:700;color:#1a3c6e;margin-top:3px}
+  .metric .m-val em{font-style:normal;font-size:11px;color:#6b7b91;font-weight:400}
+
+  .diag{padding:13px 0;border-top:1px solid #edf2f8}
+  .diag:first-of-type{border-top:none;padding-top:0}
+  .diag .d-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+  .diag .d-top b{font-size:14.5px;color:#1a3c6e}
+  .diag .d-score{font-size:13.5px;font-weight:700;color:#1a6ee0}
+  .bar{height:8px;border-radius:999px;background:#e9eff6;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px;background:#1a6ee0}
+  .diag ul{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+  .diag li{font-size:12.5px;color:#4a5c73;list-style:none;padding-left:16px;position:relative}
+  .diag li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:#1a6ee0}
+  .diag li.good::before{background:#1a7f45}
+
+  .radar-wrap{display:flex;justify-content:center}
+  .radar-wrap svg{max-width:100%}
+
+  .rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .rec{background:#f8fbff;border:1px solid #e3eaf3;border-radius:12px;padding:12px 13px}
+  .rec .r-label{font-size:11.5px;color:#8a94a6}
+  .rec .r-val{font-size:13.5px;font-weight:600;color:#1a3c6e;margin-top:5px;line-height:1.6}
+  .swatches{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .sw{width:32px;height:32px;border-radius:9px;border:1px solid rgba(26,60,110,.12)}
+  .sw-note{font-size:12px;color:#4a5c73;margin-top:7px}
+
+  .hair-list{display:flex;flex-direction:column;gap:10px}
+  .hair{display:flex;gap:11px;background:#f8fbff;border:1px solid #e3eaf3;border-radius:12px;padding:13px}
+  .hair .h-ico{width:42px;height:42px;border-radius:11px;background:#eef3fa;display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+  .hair b{font-size:14px;color:#1a3c6e}
+  .hair p{font-size:12px;color:#6b7b91;margin-top:3px}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cmp{border-radius:14px;overflow:hidden;border:1px solid #e3eaf3;background:#fff}
+  .cmp .cmp-label{font-size:12px;text-align:center;padding:7px;color:#6b7b91}
+  .cmp .cmp-body{height:140px;display:flex;align-items:center;justify-content:center;font-size:36px;background:#f4f8ff}
+  .cmp.after .cmp-body{background:#eef3fa}
+  .cmp.after .cmp-label{color:#1a5ec7}
+
+  .avoid{display:flex;flex-direction:column;gap:8px}
+  .avoid li{list-style:none;font-size:12.5px;color:#4a5c73;background:#f8fbff;border-radius:11px;padding:10px 13px}
+  .avoid li b{color:#b57500}
+
+  .save-tip{font-size:12px;color:#1a7f45;text-align:center;margin-top:10px}
+  .view{display:none}
+  .view.active{display:block}
+</style>
+</head>
+<body>
+
+<div class="backbar"><a class="back" href="../个人中控台.html">← 返回中控台</a></div>
+
+<div class="wrap">
+
+  <!-- ===== 首页 ===== -->
+  <section class="view active" id="view-home">
+    <div class="diag-hero">
+      <div class="kick">AI 形象管理 · 普通男生变帅指南</div>
+      <h1>360° 全方位形象诊断</h1>
+      <p>录入身高、体重、肩宽、腰围、下身长与面部尺寸，系统按数值计算身材比例、肤色冷暖与五官风格，给出专属穿搭与发型建议。</p>
+    </div>
+
+    <div class="feat-grid">
+      <div class="feat"><div class="f-ico">📏</div><h3>身材比例诊断</h3><p>按腿长比、肩宽指数、BMI 计算版型与裤型建议。</p></div>
+      <div class="feat"><div class="f-ico">🎨</div><h3>肤色色彩诊断</h3><p>采样肤色明度与冷暖分量，锁定显白色、避开雷区色。</p></div>
+      <div class="feat"><div class="f-ico">👀</div><h3>五官风格诊断</h3><p>结合面长宽比、下颌宽度与立体度，定位气质风格。</p></div>
+      <div class="feat"><div class="f-ico">👔</div><h3>穿搭发型推荐</h3><p>成套穿搭方案 + 按脸型推荐发型，直接照抄即可。</p></div>
+    </div>
+
+    <div class="chips">
+      <span class="chip"># AI穿搭</span><span class="chip"># 男生穿搭</span><span class="chip"># 男生发型</span>
+      <span class="chip"># 普通男生变帅</span><span class="chip"># 形象管理</span>
+    </div>
+
+    <div class="btn-row" style="display:flex;gap:12px;margin-top:24px">
+      <button class="btn" id="btnStart" onclick="startQuiz()">开始免费诊断 →</button>
+    </div>
+    <p class="num-tip" style="text-align:center">填写内容自动保存在本机浏览器，中途退出再进入会自动恢复。</p>
+  </section>
+
+  <!-- ===== 问卷 ===== -->
+  <section class="view" id="view-quiz">
+    <div class="steps" id="steps"></div>
+    <div id="quiz-body"></div>
+  </section>
+
+  <!-- ===== 报告 ===== -->
+  <section class="view" id="view-report">
+    <div id="report-body"></div>
+    <div class="btn-row" style="display:flex;gap:12px;margin-top:22px">
+      <button class="btn gray" onclick="restart()">↺ 重新诊断</button>
+      <button class="btn" onclick="saveReport()">📥 保存我的方案</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="../data/seed.js?v=20261116h"></script>
+<script src="../shared/hub.js?v=20261126a"></script>
+<script>
+/* ================= 状态与持久化 ================= */
+const LS_KEY = 'styleDiagnosis';
+const STEPS = [
+  { title:"身体尺寸", sub:"按软尺测量，填入真实数值" },
+  { title:"肤色与肤质", sub:"上传正面照自动取色，或手动滑杆" },
+  { title:"面部尺寸", sub:"测量脸长、脸宽与下颌宽度" },
+  { title:"五官自评", sub:"按真实感受拖动滑杆" },
+];
+
+function defaultState(){
+  return {
+    photo:null,
+    height:"", weight:"", shoulder:"", waist:"", inseam:"", chest:"",
+    skinL:5, skinT:0, glow:5,
+    faceLong:"", faceWide:"", jaw:"",
+    stereo:5, brow:5, maturity:5,
+  };
+}
+
+let state = defaultState();
+let step = 0;
+let done = false;
+
+/* 读取本机存档：恢复 state / step / 是否已出报告 */
+function loadSaved(){
+  const raw = HUB.get(LS_KEY, null);
+  if(!raw || typeof raw !== 'object') return;
+  if(raw.state) state = Object.assign(defaultState(), raw.state);
+  if(typeof raw.step === 'number' && raw.step>=0 && raw.step<STEPS.length) step = raw.step;
+  done = !!raw.done;
+}
+/* 写入本机存档，中途退出不丢 */
+function persist(){
+  try{ HUB.set(LS_KEY, { state:state, step:step, done:done, savedAt:HUB.nowStamp() }); }catch(e){}
+}
+function clearSaved(){
+  try{ HUB.set(LS_KEY, null); }catch(e){}
+}
+
+/* ================= 视图切换 ================= */
+function showView(id){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+id).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function startQuiz(){ step=0; renderStep(); showView("quiz"); }
+function restart(){
+  state = defaultState(); step=0; done=false; clearSaved(); showView("home");
+}
+
+/* ================= 问卷渲染 ================= */
+function renderStep(){
+  const stepsEl = document.getElementById("steps");
+  stepsEl.innerHTML = STEPS.map((_,i)=>`<div class="step ${i<=step?"on":""}"></div>`).join("");
+  const s = STEPS[step];
+  let html = `<div class="q-title">${s.title}</div><div class="q-sub">${s.sub}</div>`;
+
+  if(step===0){
+    html += `
+      <div class="num-row">
+        <div class="num-box"><label>身高</label><input type="number" inputmode="decimal" placeholder="175" value="${state.height}" oninput="state.height=this.value;persist()"><span class="unit"> cm</span></div>
+        <div class="num-box"><label>体重</label><input type="number" inputmode="decimal" placeholder="66" value="${state.weight}" oninput="state.weight=this.value;persist()"><span class="unit"> kg</span></div>
+      </div>
+      <div class="group-label">围度测量</div>
+      <div class="num-row">
+        <div class="num-box"><label>肩宽</label><input type="number" inputmode="decimal" placeholder="43" value="${state.shoulder}" oninput="state.shoulder=this.value;persist()"><span class="unit"> cm</span></div>
+        <div class="num-box"><label>胸围</label><input type="number" inputmode="decimal" placeholder="92" value="${state.chest}" oninput="state.chest=this.value;persist()"><span class="unit"> cm</span></div>
+      </div>
+      <div class="num-row" style="margin-top:10px">
+        <div class="num-box"><label>腰围</label><input type="number" inputmode="decimal" placeholder="76" value="${state.waist}" oninput="state.waist=this.value;persist()"><span class="unit"> cm</span></div>
+        <div class="num-box"><label>下身长</label><input type="number" inputmode="decimal" placeholder="78" value="${state.inseam}" oninput="state.inseam=this.value;persist()"><span class="unit"> cm</span></div>
+      </div>
+      <p class="num-tip">下身长：耻骨联合处垂直量到地面；肩宽：左右肩峰之间直线距离。</p>`;
+  }
+
+  if(step===1){
+    html += `
+      <div class="photo-box" onclick="document.getElementById('photo-input').click()">
+        <div class="p-ico">📷</div>
+        <p id="photo-tip">上传正面自然光照片，自动采样肤色数值</p>
+        <div id="photo-preview"></div>
+        <input type="file" id="photo-input" accept="image/*" hidden onchange="onPhoto(event)">
+      </div>
+      <div class="photo-hint">照片仅在本机浏览器取色预览，不会上传到任何服务器。</div>
+      <div class="group-label">未上传照片时，按目测填写</div>
+      <div class="slider-box">
+        <div class="slider-top"><label>肤色明度（越白越高）</label><b id="v-skinL">${state.skinL}</b></div>
+        <input type="range" min="1" max="10" step="1" value="${state.skinL}" oninput="state.skinL=+this.value;document.getElementById('v-skinL').innerText=this.value;persist()">
+        <div class="slider-scale"><span>偏深</span><span>白皙</span></div>
+      </div>
+      <div class="slider-box">
+        <div class="slider-top"><label>肤色冷暖（负冷 / 正暖）</label><b id="v-skinT">${state.skinT}</b></div>
+        <input type="range" min="-5" max="5" step="1" value="${state.skinT}" oninput="state.skinT=+this.value;document.getElementById('v-skinT').innerText=this.value;persist()">
+        <div class="slider-scale"><span>冷粉 / 青</span><span>暖黄 / 金</span></div>
+      </div>
+      <div class="slider-box">
+        <div class="slider-top"><label>皮肤光泽度</label><b id="v-glow">${state.glow}</b></div>
+        <input type="range" min="1" max="10" step="1" value="${state.glow}" oninput="state.glow=+this.value;document.getElementById('v-glow').innerText=this.value;persist()">
+        <div class="slider-scale"><span>暗沉</span><span>清爽</span></div>
+      </div>`;
+  }
+
+  if(step===2){
+    html += `
+      <div class="num-row">
+        <div class="num-box"><label>脸长</label><input type="number" inputmode="decimal" placeholder="19" value="${state.faceLong}" oninput="state.faceLong=this.value;persist()"><span class="unit"> cm</span></div>
+        <div class="num-box"><label>脸宽</label><input type="number" inputmode="decimal" placeholder="14" value="${state.faceWide}" oninput="state.faceWide=this.value;persist()"><span class="unit"> cm</span></div>
+      </div>
+      <div class="num-row" style="margin-top:10px">
+        <div class="num-box"><label>下颌宽</label><input type="number" inputmode="decimal" placeholder="11" value="${state.jaw}" oninput="state.jaw=this.value;persist()"><span class="unit"> cm</span></div>
+        <div class="num-box" style="visibility:hidden"><label>占位</label><input></div>
+      </div>
+      <p class="num-tip">脸长：发际线量到下巴；脸宽：两颧最宽处；下颌宽：两侧下颌角之间。</p>`;
+  }
+
+  if(step===3){
+    html += `
+      <div class="slider-box">
+        <div class="slider-top"><label>五官立体度</label><b id="v-stereo">${state.stereo}</b></div>
+        <input type="range" min="1" max="10" step="1" value="${state.stereo}" oninput="state.stereo=+this.value;document.getElementById('v-stereo').innerText=this.value;persist()">
+        <div class="slider-scale"><span>扁平</span><span>立体</span></div>
+      </div>
+      <div class="slider-box">
+        <div class="slider-top"><label>眉眼浓度</label><b id="v-brow">${state.brow}</b></div>
+        <input type="range" min="1" max="10" step="1" value="${state.brow}" oninput="state.brow=+this.value;document.getElementById('v-brow').innerText=this.value;persist()">
+        <div class="slider-scale"><span>淡颜</span><span>浓眉大眼</span></div>
+      </div>
+      <div class="slider-box">
+        <div class="slider-top"><label>面部成熟度</label><b id="v-maturity">${state.maturity}</b></div>
+        <input type="range" min="1" max="10" step="1" value="${state.maturity}" oninput="state.maturity=+this.value;document.getElementById('v-maturity').innerText=this.value;persist()">
+        <div class="slider-scale"><span>幼态</span><span>成熟</span></div>
+      </div>`;
+  }
+
+  html += `<div style="display:flex;gap:12px;margin-top:22px">
+    ${step>0?'<button class="btn gray" onclick="prevStep()">← 上一步</button>':""}
+    <button class="btn" style="flex:1" onclick="nextStep()">${step===STEPS.length-1?"生成我的改造报告":"下一步 →"}</button>
+  </div>`;
+  document.getElementById("quiz-body").innerHTML = html;
+
+  /* 恢复已上传照片预览 */
+  if(step===1 && state.photo){
+    document.getElementById("photo-preview").innerHTML = `<img src="${state.photo}">`;
+    document.getElementById("photo-tip").textContent = "照片已就绪，肤色已采样";
+  }
+}
+
+function onPhoto(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const img = new Image();
+    img.onload = ()=>{
+      state.photo = compressPhoto(img);
+      sampleSkin(img);
+      persist();
+      document.getElementById("photo-preview").innerHTML = `<img src="${state.photo}">`;
+      document.getElementById("photo-tip").textContent = "照片已就绪，肤色已采样";
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(f);
+}
+
+/* 压缩到 240 宽 JPEG，控制 localStorage 体积 */
+function compressPhoto(img){
+  const maxW=240;
+  let w=img.naturalWidth, h=img.naturalHeight;
+  if(w>maxW){ h=Math.round(h*maxW/w); w=maxW; }
+  const c=document.createElement("canvas"); c.width=w; c.height=h;
+  const ctx=c.getContext("2d");
+  ctx.drawImage(img,0,0,w,h);
+  return c.toDataURL("image/jpeg",0.72);
+}
+
+/* 采样中心区域平均肤色，回写明度 / 冷暖滑杆 */
+function sampleSkin(img){
+  const w=img.naturalWidth, h=img.naturalHeight;
+  const c=document.createElement("canvas"); c.width=w; c.height=h;
+  const ctx=c.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(img,0,0);
+  const x0=Math.round(w*0.225), x1=Math.round(w*0.775);
+  const y0=Math.round(h*0.20),  y1=Math.round(h*0.80);
+  let r=0,g=0,b=0,n=0;
+  const d=ctx.getImageData(x0,y0,x1-x0,y1-y0).data;
+  for(let i=0;i<d.length;i+=4){
+    const R=d[i],G=d[i+1],B=d[i+2];
+    if(R>235&&G>235&&B>235) continue;
+    if(R<40&&G<40&&B<40) continue;
+    r+=R;g+=G;b+=B;n++;
+  }
+  if(n===0) return;
+  r/=n;g/=n;b/=n;
+  const L=0.299*r+0.587*g+0.114*b;
+  state.skinL=Math.round(clamp(L/255*10,1,10));
+  const warm=(r+g)/2-b;
+  state.skinT=Math.round(clamp(warm/8,-5,5));
+}
+
+/* ================= 校验与流转 ================= */
+function num(v){ const n=parseFloat(v); return isNaN(n)?0:n; }
+function validateStep(){
+  if(step===0) return num(state.height)>0 && num(state.weight)>0;
+  if(step===2) return num(state.faceLong)>0 && num(state.faceWide)>0 && num(state.jaw)>0;
+  return true;
+}
+function nextStep(){
+  if(!validateStep()){ alert("请先填入本步必填数值再继续"); return; }
+  if(step<STEPS.length-1){ step++; persist(); renderStep(); }
+  else{ done=true; persist(); buildReport(); showView("report"); }
+}
+function prevStep(){ if(step>0){step--;persist();renderStep();} }
+
+/* ================= 数值规则引擎 ================= */
+function compute(){
+  const r={};
+  const H=num(state.height), W=num(state.weight), SH=num(state.shoulder), WA=num(state.waist), IN=num(state.inseam), CH=num(state.chest);
+
+  r.bmi = H>0? +(W/Math.pow(H/100,2)).toFixed(1) : 0;
+  r.legRatio = H>0? +(IN/H).toFixed(3) : 0;
+  r.shoulderIndex = H>0? +(SH/H*100).toFixed(1) : 0;
+  r.waistChest = CH>0? +(WA/CH).toFixed(2) : 0;
+
+  if(r.bmi<18.5) r.bodytype="thin";
+  else if(r.bmi<24) r.bodytype="fit";
+  else if(r.bmi<28) r.bodytype = r.waistChest>0.85?"solid":"fit";
+  else r.bodytype="chubby";
+
+  if(r.legRatio>=0.475) r.ratio="37";
+  else if(r.legRatio>=0.45) r.ratio="46";
+  else r.ratio="55";
+
+  r.frame = r.shoulderIndex>=22?"big": r.shoulderIndex>=19.5?"mid":"small";
+  r.shoulder = r.shoulderIndex>=22?"broad": r.shoulderIndex>=20.5?"normal":"narrow";
+
+  r.depth = state.skinL>=7.5?"fair": state.skinL>=4.5?"natural":"tan";
+  r.tone = state.skinT>=2?"warm": state.skinT<=-1?"cool":"neutral";
+  r.glow = state.glow;
+  r.skin = state.glow>=7?"clean": state.glow>=4?"oily":"dull";
+
+  r.faceRatio = num(state.faceWide)>0? +(num(state.faceLong)/num(state.faceWide)).toFixed(2) : 0;
+  r.jawRatio = num(state.faceWide)>0? +(num(state.jaw)/num(state.faceWide)).toFixed(2) : 0;
+
+  if(r.jawRatio>=0.85) r.face = r.faceRatio>=1.35?"square":"round";
+  else if(r.faceRatio>=1.45) r.face="long";
+  else if(r.jawRatio<0.7) r.face="diamond";
+  else r.face="oval";
+
+  r.stereo = state.stereo>=7?"high": state.stereo>=4?"mid":"flat";
+  r.maturity = state.maturity<=4?"young": state.maturity<=7?"teen":"mature";
+  r.brow = state.brow>=7?"strong": state.brow>=4?"soft":"light";
+
+  let bodyScore=58;
+  bodyScore+=(r.legRatio-0.455)*120;
+  if(r.shoulder==="broad") bodyScore+=10; else if(r.shoulder==="narrow") bodyScore-=6;
+  if(r.bodytype==="fit") bodyScore+=8; else if(r.bodytype==="solid") bodyScore+=4; else if(r.bodytype==="thin") bodyScore-=2; else bodyScore-=6;
+
+  let skinScore=60+(state.glow-5)*3;
+  if(r.depth==="fair") skinScore+=4;
+
+  let faceScore=56+(state.stereo-5)*3;
+  if(r.brow==="strong") faceScore+=6;
+  if(r.face==="oval") faceScore+=6;
+
+  r.bodyScore=clamp(bodyScore);
+  r.skinScore=clamp(skinScore);
+  r.faceScore=clamp(faceScore);
+  r.potential=clamp(Math.round((r.bodyScore+r.skinScore+r.faceScore)/2+24));
+  r.total=clamp(Math.round(r.bodyScore*0.3+r.skinScore*0.3+r.faceScore*0.25+r.potential*0.15));
+
+  const styles=[];
+  if(r.maturity==="young" && r.brow!=="strong") styles.push("韩系奶狗");
+  if(r.maturity==="mature" && r.stereo==="high") styles.push("硬朗痞帅");
+  if(r.tone==="cool" && r.face==="oval") styles.push("清冷疏离");
+  if(r.bodytype==="fit" && r.tone!=="cool") styles.push("老钱极简");
+  if(r.bodytype==="thin" && r.maturity==="teen") styles.push("清爽少年");
+  if(styles.length===0) styles.push("休闲百搭");
+  r.styles=styles.slice(0,3);
+
+  const tops=[];
+  if(r.shoulder==="broad") tops.push("正肩 T 恤 / 挺括衬衫，肩线自然外展");
+  if(r.shoulder==="narrow") tops.push("选正肩、有肩线的外套，避免软塌落肩");
+  if(r.bodytype==="thin") tops.push("叠穿 + 肌理面料（针织、卫衣），增加横向量感");
+  if(r.bodytype==="solid") tops.push("深色垂坠面料，合身不紧，突出线条");
+  if(r.bodytype==="chubby") tops.push("宽松直筒上衣，深色调，避开紧身与大 logo");
+  if(r.bodytype==="fit") tops.push("合身剪裁为主，突出肩腰比例");
+  r.tops=tops;
+
+  if(r.ratio==="37") r.pants="直筒裤 / 工装裤均可，裤长刚好落在鞋面";
+  else if(r.ratio==="46") r.pants="九分直筒裤，上短下长，露出脚踝更利落";
+  else r.pants="高腰直筒裤，提高腰线，避开阔腿压身高";
+
+  if(r.tone==="cool"){
+    r.colors=["#2b3a55","#5b6472","#e8e6e1","#7a2e3d","#2f4d3f"];
+    r.colorNames=["藏蓝","冷灰","银白","酒红","墨绿"];
+    r.avoidColor=["橘黄","驼色","暖橙"];
+  }else if(r.tone==="warm"){
+    r.colors=["#b89b6a","#8a7a4a","#7a4a2b","#e9e2d2","#5c6b4a"];
+    r.colorNames=["卡其","橄榄绿","焦糖","米白","军绿"];
+    r.avoidColor=["冷紫","宝蓝","纯黑闷色"];
+  }else{
+    r.colors=["#3a3f4b","#c9c2b2","#7a5c43","#4a5d52","#8a3b3b"];
+    r.colorNames=["深灰","燕麦棕","焦糖","灰绿","砖红"];
+    r.avoidColor=["高饱和荧光色"];
+  }
+
+  if(r.bodytype==="chubby"||r.bodytype==="solid") r.shoes="德比鞋 / 简洁板鞋，鞋头偏长延伸腿线";
+  else if(r.ratio==="55") r.shoes="带跟休闲鞋 / 厚底运动鞋，悄悄拉高比例";
+  else r.shoes="小白鞋 / 德训鞋，干净百搭不出错";
+
+  const hairMap={
+    oval:[["纹理碎盖","顶部蓬松有层次，两侧收短，百搭不出错"],["侧分微分","四六侧分，露出部分额头，显成熟利落"]],
+    round:[["短碎前刺","顶部立起增加高度，弱化圆润感"],["两侧推短纹理烫","两侧收紧、顶部蓬松，拉长脸型"]],
+    square:[["摩根前刺","顶部向上做纹理，柔和下颌硬线条"],["韩式逗号刘海","刘海微弯，平衡方下颌的棱角"]],
+    long:[["齐刘海碎盖","刘海遮住部分额头，缩短脸长"],["两侧蓬松烫","横向增加量感，平衡纵向长度"]],
+    diamond:[["蓬松纹理烫","顶部与两侧都留量，补足太阳穴宽度"],["自然中分","线条柔和，修饰高颧骨"]],
+  };
+  r.hairs=hairMap[r.face]||hairMap.oval;
+
+  r.bodyDiag={score:r.bodyScore, good:bodyGood(r), tips:bodyTips(r)};
+  r.skinDiag={score:r.skinScore, good:skinGood(r), tips:skinTips(r)};
+  r.faceDiag={score:r.faceScore, good:faceGood(r), tips:faceTips(r)};
+
+  r.avoid=[];
+  if(r.ratio==="55") r.avoid.push("避免上衣过长、低腰裤，会把身材切成五五分");
+  if(r.shoulder==="narrow") r.avoid.push("避免软塌落肩、垫肩过重的外套，肩线越穿越垮");
+  if(r.bodytype==="thin") r.avoid.push("避免全黑紧身、过于宽大的 oversize，撑不起来");
+  if(r.bodytype==="chubby") r.avoid.push("避免横条纹、大图案与膨胀感面料");
+  r.avoid.push("避免与肤色冲突的雷区色：" + r.avoidColor.join("、"));
+  if(r.skin==="dull") r.avoid.push("避免暗沉灰黄叠穿，整体会显得没精神");
+
+  return r;
+}
+
+function clamp(n,a=35,b=96){ return Math.max(a,Math.min(b,Math.round(n))); }
+
+function bodyGood(r){
+  const g=[];
+  if(r.ratio==="37") g.push("腿长比 "+r.legRatio+"，属超模比例，短上衣就能出彩");
+  if(r.shoulder==="broad") g.push("肩宽指数 "+r.shoulderIndex+"，撑得起外套，是天然衣架子");
+  if(r.bodytype==="fit") g.push("BMI "+r.bmi+" 处于匀称区间，穿搭容错率高");
+  if(g.length===0) g.push("身形基础均衡，靠版型和比例即可明显提升");
+  return g;
+}
+function bodyTips(r){
+  const t=[];
+  if(r.ratio==="55") t.push("牢记上短下长，腰线提高 3cm，视觉腿长立刻不同");
+  if(r.shoulder==="narrow") t.push("外套选正肩结构，内搭浅色，视觉上拓宽肩线");
+  if(r.bodytype==="thin") t.push("用叠穿和面料肌理增加上身厚度，避免单薄");
+  if(r.bodytype==="chubby") t.push("深色为主、纵向线条为主，留出宽松余量");
+  if(r.bodytype==="solid") t.push("合身不紧绷，突出肩背线条即可");
+  if(t.length===0) t.push("保持合身度，肩线、衣长、裤长三处对齐");
+  return t;
+}
+function skinGood(r){
+  const g=[];
+  if(r.skin==="clean") g.push("光泽度 "+r.glow+"，肤质干净，清爽路线最出效果");
+  if(r.tone==="neutral") g.push("中性皮配色限制少，多数色系都能驾驭");
+  if(r.depth==="fair") g.push("白皙底色适合浅色系，干净通透");
+  if(g.length===0) g.push("肤色有自己的底色，选对配色就能显白提气");
+  return g;
+}
+function skinTips(r){
+  const t=[];
+  if(r.skin==="oily") t.push("护肤以清爽控油为主，出门前吸油，避免面部反光");
+  if(r.skin==="dull") t.push("做好保湿与防晒，定期去角质，肤色均匀后更显精神");
+  t.push("优先穿贴近你肤色的显白色（见下方配色方案）");
+  return t;
+}
+function faceGood(r){
+  const g=[];
+  if(r.stereo==="high") g.push("五官立体，光影感强，发型利落就很出彩");
+  if(r.brow==="strong") g.push("眉眼浓度高，是脸上的视觉重点");
+  if(r.face==="oval") g.push("鹅蛋脸线条流畅，发型风格选择面最广");
+  if(g.length===0) g.push("五官舒展清淡，靠干净轮廓和穿搭气质加分");
+  return g;
+}
+function faceTips(r){
+  const t=[];
+  if(r.stereo==="flat") t.push("发型顶部做蓬松，用光影增加面部起伏感");
+  if(r.maturity==="young") t.push("走清爽干净路线，避免过于老气的深色正式装");
+  if(r.maturity==="mature") t.push("可借助胡须修剪与利落发型强化沉稳气质");
+  t.push("眉形修整干净，杂毛去掉，面部精神度立刻提升");
+  return t;
+}
+
+/* ================= 报告渲染 ================= */
+let report=null;
+function buildReport(){ report=compute(); renderReport(); }
+
+function renderReport(){
+  const r=report;
+  const radar=radarSVG([
+    ["身材比例",r.bodyScore],
+    ["肤色质感",r.skinScore],
+    ["五官立体",r.faceScore],
+    ["风格匹配",r.potential],
+    ["穿搭潜力",clamp((r.bodyScore+r.skinScore)/2+18)],
+  ]);
+
+  document.getElementById("report-body").innerHTML = `
+    <div class="report-head">
+      <div class="avatar">${state.photo?`<img src="${state.photo}">`:"🧑"}</div>
+      <div class="score-big">${r.total}</div>
+      <div class="score-sub">形象潜力综合评分 / 100</div>
+      <div class="style-tags">${r.styles.map(s=>`<span class="st">${s}</span>`).join("")}</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">📐 实测身体数据</div>
+      <div class="metric-grid">
+        <div class="metric"><div class="m-label">BMI 指数</div><div class="m-val">${r.bmi} <em>${bmiText(r.bmi)}</em></div></div>
+        <div class="metric"><div class="m-label">腿长比（下身/身高）</div><div class="m-val">${r.legRatio}</div></div>
+        <div class="metric"><div class="m-label">肩宽指数（肩宽/身高×100）</div><div class="m-val">${r.shoulderIndex}</div></div>
+        <div class="metric"><div class="m-label">腰胸比</div><div class="m-val">${r.waistChest}</div></div>
+        <div class="metric"><div class="m-label">面长宽比（脸长/脸宽）</div><div class="m-val">${r.faceRatio}</div></div>
+        <div class="metric"><div class="m-label">下颌比（下颌宽/脸宽）</div><div class="m-val">${r.jawRatio}</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">📊 三维诊断雷达</div>
+      <div class="radar-wrap">${radar}</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">📏 身材比例诊断</div>
+      ${diagBlock(r.bodyDiag)}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🎨 肤色色彩诊断</div>
+      ${diagBlock(r.skinDiag)}
+      <div class="group-label">你的显白色系</div>
+      <div class="swatches">${r.colors.map(c=>`<div class="sw" style="background:${c}"></div>`).join("")}</div>
+      <div class="sw-note">${r.colorNames.join(" · ")}</div>
+      <div class="sw-note">⚠ 避开：${r.avoidColor.join("、")}</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">👀 五官风格诊断</div>
+      ${diagBlock(r.faceDiag)}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">👔 专属穿搭方案</div>
+      <div class="rec-grid">
+        <div class="rec"><div class="r-label">上衣版型</div><div class="r-val">${r.tops[0]||"合身基础款"}</div></div>
+        <div class="rec"><div class="r-label">裤型选择</div><div class="r-val">${r.pants}</div></div>
+        <div class="rec"><div class="r-label">鞋履搭配</div><div class="r-val">${r.shoes}</div></div>
+        <div class="rec"><div class="r-label">风格定位</div><div class="r-val">${r.styles.join(" / ")}</div></div>
+      </div>
+      ${r.tops.slice(1).map(t=>`<div class="sw-note" style="margin-top:9px">· ${t}</div>`).join("")}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">✂️ 推荐发型</div>
+      <div class="hair-list">
+        ${r.hairs.map(h=>`
+          <div class="hair">
+            <div class="h-ico">💇</div>
+            <div><b>${h[0]}</b><p>${h[1]}</p></div>
+          </div>`).join("")}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🔄 改造前后对比</div>
+      <div class="compare">
+        <div class="cmp"><div class="cmp-label">改造前</div><div class="cmp-body">${state.photo?`<img src="${state.photo}" style="width:100%;height:100%;object-fit:cover">`:"🙍"}</div></div>
+        <div class="cmp after"><div class="cmp-label">改造后 · ${r.styles[0]}</div><div class="cmp-body">✨</div></div>
+      </div>
+      <div class="sw-note" style="margin-top:9px">按方案调整版型、配色与发型后，整体干净利落、气质统一。</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🚫 避雷清单</div>
+      <ul class="avoid">${r.avoid.map(a=>`<li><b>×</b> ${a}</li>`).join("")}</ul>
+    </div>
+
+    <p class="num-tip" style="text-align:center">本报告由内置形象规则引擎按测量数值生成，穿搭建议供参考。<br>实际效果请结合试穿与个人偏好调整。</p>
+  `;
+}
+
+function bmiText(b){
+  if(b<18.5) return "偏瘦";
+  if(b<24) return "匀称";
+  if(b<28) return "偏壮";
+  return "微胖";
+}
+function diagBlock(d){
+  return `
+    <div class="diag">
+      <div class="d-top"><b>诊断得分</b><span class="d-score">${d.score} 分</span></div>
+      <div class="bar"><i style="width:${d.score}%"></i></div>
+      <ul>
+        ${d.good.map(g=>`<li class="good">${g}</li>`).join("")}
+        ${d.tips.map(t=>`<li>${t}</li>`).join("")}
+      </ul>
+    </div>`;
+}
+
+function radarSVG(items){
+  const cx=130, cy=120, R=82, n=items.length;
+  const pts=items.map((it,i)=>{
+    const ang=-Math.PI/2+i*2*Math.PI/n;
+    const rr=R*it[1]/100;
+    return [cx+rr*Math.cos(ang),cy+rr*Math.sin(ang)];
+  });
+  const ring=level=>{
+    const p=items.map((_,i)=>{
+      const ang=-Math.PI/2+i*2*Math.PI/n;
+      const rr=R*level/100;
+      return `${cx+rr*Math.cos(ang)},${cy+rr*Math.sin(ang)}`;
+    }).join(" ");
+    return `<polygon points="${p}" fill="none" stroke="#dce6f1" stroke-width="1"/>`;
+  };
+  const dots=pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#1a6ee0"/>`).join("");
+  const labels=items.map((it,i)=>{
+    const ang=-Math.PI/2+i*2*Math.PI/n;
+    const lx=cx+(R+18)*Math.cos(ang), ly=cy+(R+18)*Math.sin(ang);
+    return `<text x="${lx}" y="${ly}" fill="#6b7b91" font-size="11" text-anchor="middle" dominant-baseline="middle">${it[0]}</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 260 240" width="260" height="240">
+    ${ring(100)}${ring(66)}${ring(33)}
+    <polygon points="${pts.map(p=>p.join(",")).join(" ")}" fill="rgba(26,110,224,.18)" stroke="#1a6ee0" stroke-width="1.6"/>
+    ${dots}${labels}
+  </svg>`;
+}
+
+function saveReport(){ alert("方案已生成：可截图保存本页，对照避雷清单与穿搭建议逐项调整。"); }
+
+/* ================= 启动：恢复上次进度 ================= */
+loadSaved();
+if(done){ buildReport(); showView("report"); }
+else if(step>0){ renderStep(); showView("quiz"); }
+else{ showView("home"); }
+</script>
+</body>
+</html>
