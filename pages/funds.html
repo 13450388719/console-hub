@@ -245,7 +245,7 @@ table.data.min .tag{white-space:nowrap}
   function edit(code){
     var d = data();
     var x = (d.list||[]).filter(function(y){ return y.code === code; })[0] || {
-      code:'', name:'', type:'fund', indexCode:'', target:null, alertDir:'down', note:'', lastPrice:null, show:[], alertState:false
+      code:'', name:'', type:'fund', indexCode:'', target:null, alertDir:'down', note:'', lastPrice:null, show:[], alertState:false, alertImportant:false
     };
     var isNew = !(d.list||[]).filter(function(y){ return y.code === code; }).length;
     var saved = (d.valMode || {})[valKey(x)];
@@ -265,6 +265,7 @@ table.data.min .tag{white-space:nowrap}
       + '<option value="up"' + (x.alertDir==='up'?' selected':'') + '>涨到目标即提醒</option>'
       + '<option value="cross"' + (x.alertDir==='cross'?' selected':'') + '>跨越目标即提醒</option></select></div>'
       + '<div><label class="f">备注</label><input id="xNote" type="text" value="' + HUB.esc(x.note||'') + '"></div>'
+      + '<div><label class="f">重要提醒</label><div class="checkline"><label style="font-size:12.5px;color:#3c5171"><input id="xImportant" type="checkbox"' + (x.alertImportant ? ' checked' : '') + '> 触及目标时备忘标为重要</label></div></div>'
       + '<div style="grid-column:1/-1"><label class="f">估值口径（该指数只显示一种，通讯录里的基金跟着变）</label>'
       + '<div class="checkline"><select id="xVal" style="max-width:220px">'
       + '<option value="pe"' + (curMode==='pe'?' selected':'') + '>显示 PE 及分位</option>'
@@ -286,7 +287,7 @@ table.data.min .tag{white-space:nowrap}
         lastPrice: m.querySelector('#xPrice').value === '' ? null : Number(m.querySelector('#xPrice').value),
         target: m.querySelector('#xTarget').value === '' ? null : Number(m.querySelector('#xTarget').value),
         alertDir: m.querySelector('#xDir').value, note: m.querySelector('#xNote').value.trim(),
-        show: show, alertState: x.alertState || false, addedAt: x.addedAt || HUB.nowStamp()
+        show: show, alertState: x.alertState || false, alertImportant: m.querySelector('#xImportant').checked, addedAt: x.addedAt || HUB.nowStamp()
       };
       var d2 = data(), l = d2.list || [], idx = -1;
       l.forEach(function(y, i){ if (y.code === obj.code) idx = i; });
@@ -321,7 +322,7 @@ table.data.min .tag{white-space:nowrap}
         + '，已' + (x.alertDir==='up'?'涨到':'跌到') + '目标以' + (x.alertDir==='up'?'上':'下') + ' '
         + (x.type==='index'? Number(t).toFixed(2) : Number(t).toFixed(4))
         + '（距目标 ' + (g>0?'+':'') + g.toFixed(2) + '%）';
-      memos.push({ id:id, auto:true, done:false, text:txt, time:'', created:Date.now(), important:false });
+      memos.push({ id:id, auto:true, done:false, text:txt, time:'', created:Date.now(), important: !!x.alertImportant });
       ids[id] = true; x.alertState = true; n++;
     });
     if (n) HUB.set('memos', memos);
