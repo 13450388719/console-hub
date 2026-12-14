@@ -21,6 +21,9 @@
 .scard.wide h2{margin:0;white-space:nowrap}
 .scard.wide p{margin:0;line-height:1.5}
 .scard.wide .go{margin:0;white-space:nowrap}
+.hd{position:relative;border-radius:16px;padding:26px 18px;background:url('assets/banner-home.jpg') center/cover no-repeat;overflow:hidden;isolation:isolate}
+.hd::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(255,255,255,.58),rgba(255,255,255,.42))}
+.hd>*{position:relative;z-index:1}
 .hd-right{display:flex;justify-content:center;margin-top:12px}
 .hd-right .sync{display:inline-block;width:auto}
 @media (max-width:640px){
@@ -44,24 +47,12 @@
   <div class="hd">
     <div>
       <h1>个人中控台</h1>
-      <div class="sub">13 个二级系统 · 2 个三级页</div>
+      <div class="sub">13 个二级系统 · 2 个三级页 · 董恒光 · 大家人寿</div>
     </div>
     <div class="hd-right"><div class="sync" data-sync-badge><span class="dot"></span>检测中…</div></div>
   </div>
 
   <div class="cards" id="cards">
-    <a class="scard" href="pages/visit.html">
-      <div class="ico">📋</div>
-      <h2>客户拜访安排</h2>
-      <p>按日分组的保费 / 产品 / 电话 / 地址 / 备注，电话直达</p>
-      <span class="go">进入系统 →</span>
-    </a>
-    <a class="scard" href="pages/exam-rentongji.html">
-      <div class="ico">📝</div>
-      <h2>考试</h2>
-      <p>三级：认通基 · 真题 10 题一组现抽、五档间隔复习、模拟考</p>
-      <span class="go">三级：认通基 →</span>
-    </a>
     <a class="scard" href="pages/quotes.html">
       <div class="ico">🤪</div>
       <h2>弱智吧</h2>
@@ -74,22 +65,28 @@
       <p>提醒事项、到期高亮、完成归档、重要唯一标记</p>
       <span class="go">进入系统 →</span>
     </a>
-    <a class="scard" href="pages/credit-card.html">
-      <div class="ico">💳</div>
-      <h2>信用卡还款管理系统</h2>
-      <p>卡片档案、还款倒计时、还款测算、分期利率反推</p>
-      <span class="go">进入系统 →</span>
-    </a>
-    <a class="scard" href="pages/news.html">
-      <div class="ico">📰</div>
-      <h2>政策 · 板块资讯台</h2>
-      <p>国策红利决策链、估值分位与拥挤度、一键加备忘</p>
-      <span class="go">进入系统 →</span>
+    <a class="scard" href="pages/exam-rentongji.html">
+      <div class="ico">📝</div>
+      <h2>考试</h2>
+      <p>三级：认通基 · 真题 10 题一组现抽、五档间隔复习、模拟考</p>
+      <span class="go">三级：认通基 →</span>
     </a>
     <a class="scard" href="pages/funds.html">
       <div class="ico">📈</div>
       <h2>指数 / 基金观察</h2>
       <p>指数点位与基金净值、PE/PB 估值分位、到点提醒</p>
+      <span class="go">进入系统 →</span>
+    </a>
+    <a class="scard" href="pages/visit.html">
+      <div class="ico">📋</div>
+      <h2>客户拜访安排</h2>
+      <p>按日分组的保费 / 产品 / 电话 / 地址 / 备注，电话直达</p>
+      <span class="go">进入系统 →</span>
+    </a>
+    <a class="scard" href="pages/credit-card.html">
+      <div class="ico">💳</div>
+      <h2>信用卡还款管理系统</h2>
+      <p>卡片档案、还款倒计时、还款测算、分期利率反推</p>
       <span class="go">进入系统 →</span>
     </a>
     <a class="scard" href="pages/shopping.html">
@@ -104,22 +101,28 @@
       <p>吃过 / 别人说好食的店 · 出处 · 图片 · 地址坐标 · 地图看附近</p>
       <span class="go">进入系统 →</span>
     </a>
-    <a class="scard" href="pages/prompts.html">
-      <div class="ico">💬</div>
-      <h2>提示词库</h2>
-      <p>常用提示词随手存 · 输入即保存 · 搜索 / 排序 / 复制 / 全屏编辑</p>
-      <span class="go">进入系统 →</span>
-    </a>
-    <a class="scard" href="pages/personality.html">
-      <div class="ico">🧭</div>
-      <h2>性格处事</h2>
-      <p>本人性格与决策内核长期归档 · 独立私有仓库 · 按需开关读取</p>
+    <a class="scard" href="pages/read-aloud.html">
+      <div class="ico">🎧</div>
+      <h2>温柔朗读</h2>
+      <p>文字 / 图片 / 文档转语音，温柔桃子与粤语男声</p>
       <span class="go">进入系统 →</span>
     </a>
     <a class="scard" href="pages/screenshot.html">
       <div class="ico">📸</div>
       <h2>截图取字 · 翻译</h2>
       <p>框选屏幕取字 → 翻译 → 朗读，一条龙</p>
+      <span class="go">进入系统 →</span>
+    </a>
+    <a class="scard" href="pages/news.html">
+      <div class="ico">📰</div>
+      <h2>政策 · 板块资讯台</h2>
+      <p>国策红利决策链、估值分位与拥挤度、一键加备忘</p>
+      <span class="go">进入系统 →</span>
+    </a>
+    <a class="scard" href="pages/style-diagnosis.html">
+      <div class="ico">📸</div>
+      <h2>AI 形象诊断</h2>
+      <p>身材比例 · 肤色 · 五官三维数值诊断，推荐穿搭与发型</p>
       <span class="go">进入系统 →</span>
     </a>
     <a class="scard wide" href="pages/backup.html">
@@ -147,7 +150,7 @@
 </div>
 
 <script src="data/seed.js?v=20261116h"></script>
-<script src="shared/hub.js?v=20261126a"></script>
+<script src="shared/hub.js?v=20261124a"></script>
 <script>
 document.getElementById('btnSync').onclick = HUB.openSyncDialog;
 document.getElementById('btnOpenFolder').onclick = function(){
