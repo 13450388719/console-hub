@@ -61,7 +61,7 @@ table.data th.num{text-align:right;}
         <thead><tr><th>银行</th><th>额度</th><th>账单日</th><th>还款日</th><th>宽限期</th><th>本期账单</th><th>宽限期倒计时</th><th>状态</th><th>操作</th><th>备注</th></tr></thead>
         <tbody></tbody>
       </table></div>
-      <div class="hint">状态判定：还款日前一天 0 点起临期浅红提醒；过了还款日进入宽限期（浅红底）；过宽限期截止为逾期（深红底）。宽限期截止 = 还款日 + 宽限天数，时刻取「宽限时点」。</div>
+      <div class="hint">状态判定：还款日当天 0 点起临期浅红提醒；过了还款日进入宽限期（浅红底）；过宽限期截止为逾期（深红底）。宽限期截止 = 还款日 + 宽限天数，时刻取「宽限时点」。</div>
     </div>
     <div class="panel" style="margin-top:12px">
       <div class="panel-title"><span>③ 还款记录（账单台账）</span><span class="grow"></span>
@@ -170,13 +170,11 @@ table.data th.num{text-align:right;}
     g.setHours(Number(c.graceHour)||0, 0, 0, 0);
     return g.getTime();
   }
-  /* 临期起点：还款日前一天 00:00:00，到此即开始变红提醒 */
+  /* 临期起点：还款日当天 00:00:00，到此即开始变红提醒 */
   function warnStart(c){
     if (!c.dueDate) return null;
     var d = new Date(c.dueDate + 'T00:00:00');
-    if (isNaN(d)) return null;
-    d.setDate(d.getDate() - 1);
-    return d.getTime();
+    return isNaN(d) ? null : d.getTime();
   }
   function cardState(c){
     var now = Date.now(), ge = graceEnd(c), due = dueTs(c), ws = warnStart(c);
