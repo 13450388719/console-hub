@@ -34,6 +34,10 @@
 .sched-what{flex:1;color:#24384f}
 .sched-row.now{background:#f0f5ff;border-radius:8px;padding-left:8px;padding-right:8px}
 .sched-row.now .sched-what{font-weight:600;color:#1a6ee0}
+.sched-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.sched-col{min-width:0}
+.sched-empty{color:#a8b3c2;font-size:13px;padding:6px 2px}
+@media (max-width:640px){ .sched-grid{grid-template-columns:1fr;} }
 .mini-link{font-size:12.5px;color:#1a6ee0;text-decoration:none}
 .top-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
 .top-row .panel{margin-top:0;}
@@ -88,12 +92,13 @@
   </div>
 
   <div class="panel">
-    <div class="panel-title">
+    <div class="panel-title" id="schedHead">
       <span>🗓️ 今日时间表</span>
       <span class="grow"></span>
       <a class="mini-link" href="https://my.feishu.cn/wiki/GbNAwqbZJidkGJk8xxccNrlenrf" target="_blank" rel="noopener">查看原表</a>
+      <a id="schedToggle" class="mini-link" role="button" style="cursor:pointer">▸</a>
     </div>
-    <div id="schedule"></div>
+    <div id="schedule" hidden></div>
   </div>
   </div>
 
@@ -167,17 +172,28 @@
     ]
   };
   function renderSchedule(){
-    var now = new Date(), today = now.getDay();
+    var now = new Date(), today = now.getDay(), hour = now.getHours();
     var rows = SCHEDULE.rows.filter(function(r){ return (r[1][today]||'').trim(); });
-    var hour = now.getHours();
+    var am = [], pm = [];
+    rows.forEach(function(r){ (parseInt(r[0], 10) < 12 ? am : pm).push(r); });
+    function col(arr){
+      if (!arr.length) return '<div class="sched-empty">—</div>';
+      return arr.map(function(r){
+        var hh = parseInt(r[0], 10);
+        var cls = 'sched-row' + (hh === hour ? ' now' : '');
+        return '<div class="' + cls + '"><span class="sched-time">' + r[0] + '</span><span class="sched-what">' + HUB.esc(r[1][today]) + '</span></div>';
+      }).join('');
+    }
     var h = '<div class="grouphd" style="margin-top:0">周' + SCHEDULE.days[today] + ' · 共 ' + rows.length + ' 项</div>';
-    h += rows.map(function(r){
-      var hh = parseInt(r[0], 10);
-      var cls = 'sched-row' + (hh === hour ? ' now' : '');
-      return '<div class="' + cls + '"><span class="sched-time">' + r[0] + '</span><span class="sched-what">' + HUB.esc(r[1][today]) + '</span></div>';
-    }).join('');
+    h += '<div class="sched-grid"><div class="sched-col">' + col(am) + '</div><div class="sched-col">' + col(pm) + '</div></div>';
     $('schedule').innerHTML = h;
   }
+  /* 时间表折叠：默认收起，点标题栏展开/收起 */
+  $('schedToggle').onclick = function(){
+    var box = $('schedule'), open = box.hidden;
+    box.hidden = !open;
+    this.textContent = open ? '▾' : '▸';
+  };
   function memos(){ return HUB.get('memos', []) || []; }
   function save(list){ HUB.set('memos', list); }
 
