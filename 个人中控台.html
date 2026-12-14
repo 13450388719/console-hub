@@ -21,8 +21,10 @@
 .scard.wide h2{margin:0;white-space:nowrap}
 .scard.wide p{margin:0;line-height:1.5}
 .scard.wide .go{margin:0;white-space:nowrap}
-.hd{position:relative;border-radius:16px;padding:22px 18px;background:url('assets/banner-home.jpg') center top/cover no-repeat;overflow:hidden;isolation:isolate}
-.hd::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.16))}
+.hd{position:relative;border-radius:16px;overflow:hidden;isolation:isolate}
+.hd-bg{width:100%;display:block}
+.hd::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.12))}
+.hd-inner{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 18px}
 .hd>*{position:relative;z-index:1}
 .hd-right{display:flex;justify-content:center;margin-top:12px}
 .hd-right .sync{display:inline-block;width:auto}
@@ -45,11 +47,14 @@
 
 <div class="wrap">
   <div class="hd">
-    <div>
-      <h1>个人中控台</h1>
-      <div class="sub">13 个二级系统 · 2 个三级页 · 董恒光 · 大家人寿</div>
+    <img class="hd-bg" src="assets/banner-home.jpg" alt="">
+    <div class="hd-inner">
+      <div>
+        <h1>个人中控台</h1>
+        <div class="sub">13 个二级系统 · 2 个三级页 · 董恒光 · 大家人寿</div>
+      </div>
+      <div class="hd-right"><div class="sync" data-sync-badge><span class="dot"></span>检测中…</div></div>
     </div>
-    <div class="hd-right"><div class="sync" data-sync-badge><span class="dot"></span>检测中…</div></div>
   </div>
 
   <div class="cards" id="cards">
