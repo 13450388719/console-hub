@@ -767,6 +767,12 @@ table.data th.num{text-align:right;}
 
   renderCards(); renderPicks(); renderInst(); renderRepay();
   stats();
+
+  /* 定时重算状态与倒计时：跨零点后无需手动刷新即自动标色；编辑弹窗打开时不打断 */
+  setInterval(function(){
+    if (document.querySelector('.mask')) return;
+    renderCards(); renderPicks(); stats();
+  }, 300000);
 })();
 </script>
 </body>
