@@ -92,13 +92,12 @@
   </div>
 
   <div class="panel">
-    <div class="panel-title" id="schedHead">
-      <span>🗓️ 今日时间表</span>
+    <div class="panel-title" id="schedHead" style="cursor:pointer">
+      <span>🗓️ 今日时间表 <span id="schedToggle" style="font-weight:400">▾</span></span>
       <span class="grow"></span>
-      <a class="mini-link" href="https://my.feishu.cn/wiki/GbNAwqbZJidkGJk8xxccNrlenrf" target="_blank" rel="noopener">查看原表</a>
-      <a id="schedToggle" class="mini-link" role="button" style="cursor:pointer">▸</a>
+      <a class="mini-link" href="https://my.feishu.cn/wiki/GbNAwqbZJidkGJk8xxccNrlenrf" target="_blank" rel="noopener" data-link>查看原表</a>
     </div>
-    <div id="schedule" hidden></div>
+    <div id="schedule"></div>
   </div>
   </div>
 
@@ -188,11 +187,12 @@
     h += '<div class="sched-grid"><div class="sched-col">' + col(am) + '</div><div class="sched-col">' + col(pm) + '</div></div>';
     $('schedule').innerHTML = h;
   }
-  /* 时间表折叠：默认收起，点标题栏展开/收起 */
-  $('schedToggle').onclick = function(){
+  /* 时间表折叠：默认展开，点标题栏收起/展开；「查看原表」外链不触发 */
+  $('schedHead').onclick = function(e){
+    if (e.target.closest('[data-link]')) return;
     var box = $('schedule'), open = box.hidden;
     box.hidden = !open;
-    this.textContent = open ? '▾' : '▸';
+    $('schedToggle').textContent = open ? '▾' : '▸';
   };
   function memos(){ return HUB.get('memos', []) || []; }
   function save(list){ HUB.set('memos', list); }
