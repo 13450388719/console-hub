@@ -436,6 +436,7 @@
   }
 
   function doJudge(q){
+    if (S.judged[q.id]) return;            // 已判过就不再写流水，避免重复记录
     var chosen = S.ans[q.id] || '';
     if (!chosen) return;
     var ok = q.ans ? sameSet(chosen, q.ans) : null;
