@@ -40,7 +40,7 @@
     <div id="list"></div>
   </div>
 
-  <div class="footer-f">新增与编辑同一套字段：正文 / 标签 · 新加的排在最上面<br>与飞书「搞笑吧」表对齐：保存后内容真有变化会登记同步；表里删掉一行 = 这里一并删掉；这里新加的会补到表尾</div>
+  <div class="footer-f">新增与编辑同一套字段：出处 / 正文 / 标签 · 新加的排在最上面<br>与飞书「搞笑吧」表对齐：保存后内容真有变化会登记同步；表里删掉一行 = 这里一并删掉；这里新加的会补到表尾</div>
 </div>
 
 <script src="../data/seed.js?v=20261116h"></script>
@@ -83,7 +83,7 @@
       .filter(function(q){
         if (curTag && tagOf(q) !== curTag) return false;
         if (!curQ) return true;
-        return ((q.text||'') + ' ' + tagOf(q)).toLowerCase().indexOf(curQ) >= 0;
+        return ((q.text||'') + ' ' + (q.source||'') + ' ' + tagOf(q)).toLowerCase().indexOf(curQ) >= 0;
       });
     $('cnt').textContent = '显示 ' + shown.length + ' / ' + list.length + ' 条';
 
@@ -91,7 +91,7 @@
     $('list').innerHTML = shown.map(function(q){
       var t = tagOf(q);
       return '<div class="scard" style="margin-top:10px">'
-        + '<div class="row1"><div class="nm">随手记</div>'
+        + '<div class="row1"><div class="nm">' + (q.source ? HUB.esc(q.source) : '随手记') + '</div>'
         + '<div class="x"><a data-edit="' + q.id + '">编辑</a><a class="del" data-del="' + q.id + '">删除</a></div></div>'
         + '<div class="body">' + HUB.esc(q.text) + '</div>'
         + '<div style="margin-top:8px"><span class="tag">' + HUB.esc(t) + '</span>'
@@ -123,12 +123,13 @@
     var target = id ? list.filter(function(x){ return x.id === id; })[0] : null;
     if (id && !target) return;
     var isNew = !target;
-    var it = target || { text:'', tag:'', createdAt:'' };
+    var it = target || { text:'', source:'', tag:'', createdAt:'' };
     var tags = allTags();
     var m = document.createElement('div'); m.className = 'mask';
     m.innerHTML = '<div class="dlg" style="max-width:680px"><h3>' + (isNew ? '新增一句' : '编辑') + '</h3>'
-      + '<p class="dlg-sub">正文填段子，标签决定它归到哪个分类</p>'
+      + '<p class="dlg-sub">出处填人名/账号，正文填段子，标签决定它归到哪个分类</p>'
       + '<div class="form-grid one">'
+      + '<div><label class="f">出处（可空）</label><input type="text" id="qSrc" value="' + HUB.esc(it.source||'') + '" placeholder="@黄金雪王"></div>'
       + '<div><label class="f">正文（必填）</label><textarea id="qTxt" rows="3" placeholder="把最逗的那句写这里。">' + HUB.esc(it.text||'') + '</textarea></div>'
       + '<div><label class="f">标签 / 分类</label><input type="text" id="qTag" list="qTagList" value="' + HUB.esc(it.tag || '') + '" placeholder="如：冷笑话、谐音梗、职场吐槽">'
       + '<datalist id="qTagList">' + tags.map(function(t){ return '<option value="' + HUB.esc(t) + '">'; }).join('') + '</datalist>'
@@ -141,20 +142,21 @@
       var txt = m.querySelector('#qTxt').value.trim();
       if (!txt){ HUB.toast('正文不能为空'); return; }
       var payload = {
+        source: m.querySelector('#qSrc').value.trim(),
         text: txt,
         tag: m.querySelector('#qTag').value.trim()
       };
       var o2 = items();
       if (isNew){
         o2.items.unshift({
-          id: 'f_' + Date.now().toString(36), text: payload.text,
+          id: 'f_' + Date.now().toString(36), source: payload.source, text: payload.text,
           tag: payload.tag, createdAt: HUB.nowStamp(), updatedAt: ''
         });
         if (o2.sort) o2.sort.key = 'created';
       } else {
         var t2 = o2.items.filter(function(x){ return x.id === id; })[0];
         if (!t2) return;
-        t2.text = payload.text; t2.tag = payload.tag;
+        t2.source = payload.source; t2.text = payload.text; t2.tag = payload.tag;
         t2.updatedAt = HUB.nowStamp();
       }
       save(o2); m.remove(); render();
@@ -221,6 +223,7 @@
     m.className = 'mask';
     m.innerHTML = '<div class="dlg" style="max-width:520px"><h3>🎲 随手一条</h3>'
       + '<div style="font-size:16px;line-height:1.95;margin:14px 0;white-space:pre-wrap">' + HUB.esc(q.text) + '</div>'
+      + (q.source?'<div class="hint">—— '+HUB.esc(q.source)+'</div>':'')
       + (q.tag?'<div class="hint">'+HUB.esc(q.tag)+'</div>':'')
       + '<div class="dlg-foot"><button class="btn gray" id="rm">关掉</button>'
       + '<button class="btn ghost" id="re">✏️ 修改此条</button>'
