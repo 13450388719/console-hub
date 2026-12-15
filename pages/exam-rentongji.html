@@ -501,6 +501,13 @@
     });
     return { w:w, c:c, wd:wd, cd:cd };
   }
+  /* 是否仍留在错题集：曾经错过，且最近两次没全对；连续两次答对即脱错，记录全保留 */
+  function stillWrong(p){
+    var h = p.hist || [];
+    if (!h.some(function(x){ return x.ok === 0; })) return false;
+    var last = h.slice(-2);
+    return !last.every(function(x){ return x.ok === 1; });
+  }
   function renderDone(){
     var all = items(), list = all.filter(function(q){ return D.prog[q.id]; });
     if (!list.length) return '<div class="q" style="padding:12px"><div class="stem" style="font-size:15px"><b>练过</b></div>'
@@ -509,7 +516,7 @@
     var rightList = [], wrongList = [], gradN = 0, lvA = [0,0,0,0,0];
     list.forEach(function(q){
       var p = D.prog[q.id], h = countHist(p);
-      (h.w ? wrongList : rightList).push({ q:q, p:p, h:h });
+      (stillWrong(p) ? wrongList : rightList).push({ q:q, p:p, h:h });
       if ((p.lv || 0) >= GRAD) gradN++;
       lvA[Math.min(p.lv || 0, GRAD)]++;
     });
@@ -550,10 +557,10 @@
       return '<div class="kp' + (out ? ' outdated-q' : '') + '" data-x="' + idx + '"><div class="hd2">' + head + '</div><div class="body2">' + body + '</div></div>';
     }
 
-    html += '<div class="two"><div class="col"><div class="colh ok">✓ 对的（' + rightList.length + ' 题）</div>'
-      + (rightList.length ? rightList.map(function(r, i){ return card(r, i, false); }).join('') : '<div class="meta" style="padding:8px 0">还没有全对的题。</div>')
+    html += '<div class="two"><div class="col"><div class="colh ok">✓ 对的 · 已脱错（' + rightList.length + ' 题）</div>'
+      + (rightList.length ? rightList.map(function(r, i){ return card(r, i, false); }).join('') : '<div class="meta" style="padding:8px 0">还没有全对或脱错的题。</div>')
       + '</div><div class="col"><div class="colh bad">✗ 错的 · 错题集（' + wrongList.length + ' 题）</div>'
-      + '<div class="meta" style="margin:2px 0 6px">错得最多的排最前；展开可见标准答案、解析、每次错/对日期与档位。</div>'
+      + '<div class="meta" style="margin:2px 0 6px">连续两次答对自动移出；记录全保留，再错会回来。展开可见标准答案、解析、每次错/对日期。</div>'
       + (wrongList.length ? wrongList.map(function(r, i){ return card(r, i, true); }).join('') : '<div class="meta" style="padding:8px 0">还没有错过的题，保持住。</div>')
       + '</div></div>';
     return html;
