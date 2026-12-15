@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搞笑吧</title>
+<link rel="stylesheet" href="../shared/hub.css?v=20261116h">
+</head>
+<body>
+<div class="wrap">
+  <div class="backbar"><a class="back" href="../个人中控台.html">← 返回中控台</a><a class="back plus" href="memo.html">🔔 备忘</a></div>
+  <div class="hd">
+    <h1>🤣 搞笑吧</h1>
+    <div class="sub">段子金句库 · 按标签筛选 · 🎲 随手一条</div>
+  </div>
+  <div class="syncbar">
+    <div class="sync" data-sync-badge><span class="dot"></span>检测中…</div>
+    <button class="btn-mini" id="btnSync">同步设置</button>
+    <button class="btn-mini" id="btnAlign">记得手动同步</button>
+  </div>
+
+  <div class="stat">
+    <div class="cell"><div class="k">全部句子</div><div class="v" id="sAll">0</div></div>
+    <div class="cell"><div class="k">标签</div><div class="v" id="sTag">0</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="搜索句子 / 标签…" style="flex:1;min-width:180px">
+      <button class="btn" id="btnRandom">🎲 随手一条</button>
+      <button class="btn ghost" id="btnNew">＋ 新增</button>
+      <a class="btn ghost" target="_blank" rel="noopener" href="https://my.feishu.cn/base/Eg9AbuAOxamgW7sTzO4cvOlYn1g">飞书</a>
+      <button class="btn gray sm" id="btnDir">倒序 ↓</button>
+    </div>
+    <div id="tags" style="margin-top:12px"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>📚 句子库</span><span class="grow"></span><span class="hint" style="margin:0" id="cnt"></span></div>
+    <div id="list"></div>
+  </div>
+
+  <div class="footer-f">新增与编辑同一套字段：正文 / 标签 · 新加的排在最上面<br>与飞书「搞笑吧」表对齐：保存后内容真有变化会登记同步；表里删掉一行 = 这里一并删掉；这里新加的会补到表尾</div>
+</div>
+
+<script src="../data/seed.js?v=20261116h"></script>
+<script src="../shared/hub.js?v=20261126a"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var curTag = '', curQ = '';
+  function items(){ return HUB.get('funny', {items:[],sort:{key:'created',dir:'desc'}}) || {items:[],sort:{key:'created',dir:'desc'}}; }
+  function save(o){ HUB.set('funny', o); }
+  function tagOf(q){
+    return q.tag || '未分类';
+  }
+  function sortItems(list, key, dir){
+    var d = (dir === 'desc') ? -1 : 1;
+    return list.slice().sort(function(a,b){
+      var va = a.createdAt || '', vb = b.createdAt || '';
+      if (va === vb) return 0;
+      return (va < vb ? -1 : 1) * d;
+    });
+  }
+
+  function render(){
+    var o = items(), list = o.items || [];
+    var keys = {};
+    list.forEach(function(q){ keys[tagOf(q)] = (keys[tagOf(q)]||0) + 1; });
+    var tagNames = Object.keys(keys).sort(function(a,b){ return a.localeCompare(b,'zh-CN'); });
+    $('sAll').textContent = list.length;
+    $('sTag').textContent = tagNames.length;
+
+    $('tags').innerHTML = '<span class="tag' + (curTag===''?' pin':'') + '" data-tag="" style="cursor:pointer">全部 ' + list.length + '</span>'
+      + tagNames.map(function(t){
+        return '<span class="tag' + (curTag===t?' pin':'') + '" data-tag="' + HUB.esc(t) + '" style="cursor:pointer">' + HUB.esc(t) + ' ' + keys[t] + '</span>';
+      }).join('');
+    Array.prototype.forEach.call($('tags').querySelectorAll('[data-tag]'), function(el){
+      el.onclick = function(){ curTag = el.dataset.tag; render(); };
+    });
+
+    var shown = sortItems(list, 'created', $('btnDir').dataset.dir || 'desc')
+      .filter(function(q){
+        if (curTag && tagOf(q) !== curTag) return false;
+        if (!curQ) return true;
+        return ((q.text||'') + ' ' + tagOf(q)).toLowerCase().indexOf(curQ) >= 0;
+      });
+    $('cnt').textContent = '显示 ' + shown.length + ' / ' + list.length + ' 条';
+
+    if (!shown.length){ $('list').innerHTML = '<div class="empty">这一格还没有句子</div>'; return; }
+    $('list').innerHTML = shown.map(function(q){
+      var t = tagOf(q);
+      return '<div class="scard" style="margin-top:10px">'
+        + '<div class="row1"><div class="nm">随手记</div>'
+        + '<div class="x"><a data-edit="' + q.id + '">编辑</a><a class="del" data-del="' + q.id + '">删除</a></div></div>'
+        + '<div class="body">' + HUB.esc(q.text) + '</div>'
+        + '<div style="margin-top:8px"><span class="tag">' + HUB.esc(t) + '</span>'
+        + (q.createdAt ? '<span class="tag">' + HUB.esc(q.createdAt) + '</span>' : '') + '</div>'
+        + '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call($('list').querySelectorAll('[data-del]'), function(el){
+      el.onclick = function(){
+        if (!confirm('删除这一句？')) return;
+        var o2 = items(); o2.items = o2.items.filter(function(x){ return x.id !== el.dataset.del; });
+        save(o2); render(); HUB.toast('已删除');
+      };
+    });
+    Array.prototype.forEach.call($('list').querySelectorAll('[data-edit]'), function(el){
+      el.onclick = function(){ openEditor(el.dataset.edit); };
+    });
+  }
+
+  function allTags(){
+    var set = {};
+    (items().items || []).forEach(function(q){ set[tagOf(q)] = 1; });
+    return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'zh-CN'); });
+  }
+
+  /* 新增 / 编辑共用一套表单：正文、标签 */
+  function openEditor(id){
+    var o = items(), list = o.items || [];
+    var target = id ? list.filter(function(x){ return x.id === id; })[0] : null;
+    if (id && !target) return;
+    var isNew = !target;
+    var it = target || { text:'', tag:'', createdAt:'' };
+    var tags = allTags();
+    var m = document.createElement('div'); m.className = 'mask';
+    m.innerHTML = '<div class="dlg" style="max-width:680px"><h3>' + (isNew ? '新增一句' : '编辑') + '</h3>'
+      + '<p class="dlg-sub">正文填段子，标签决定它归到哪个分类</p>'
+      + '<div class="form-grid one">'
+      + '<div><label class="f">正文（必填）</label><textarea id="qTxt" rows="3" placeholder="把最逗的那句写这里。">' + HUB.esc(it.text||'') + '</textarea></div>'
+      + '<div><label class="f">标签 / 分类</label><input type="text" id="qTag" list="qTagList" value="' + HUB.esc(it.tag || '') + '" placeholder="如：冷笑话、谐音梗、职场吐槽">'
+      + '<datalist id="qTagList">' + tags.map(function(t){ return '<option value="' + HUB.esc(t) + '">'; }).join('') + '</datalist>'
+      + '<div class="hint" style="margin-top:6px">输入已有标签会直接归入该分类；写新名称就是新建分类</div></div>'
+      + '</div><div class="dlg-foot"><button class="btn gray" id="qCancel">取消</button><button class="btn" id="qSave">' + (isNew?'加入句子库':'保存修改') + '</button></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('#qCancel').onclick = function(){ m.remove(); };
+    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
+    m.querySelector('#qSave').onclick = function(){
+      var txt = m.querySelector('#qTxt').value.trim();
+      if (!txt){ HUB.toast('正文不能为空'); return; }
+      var payload = {
+        text: txt,
+        tag: m.querySelector('#qTag').value.trim()
+      };
+      var o2 = items();
+      if (isNew){
+        o2.items.unshift({
+          id: 'f_' + Date.now().toString(36), text: payload.text,
+          tag: payload.tag, createdAt: HUB.nowStamp(), updatedAt: ''
+        });
+        if (o2.sort) o2.sort.key = 'created';
+      } else {
+        var t2 = o2.items.filter(function(x){ return x.id === id; })[0];
+        if (!t2) return;
+        t2.text = payload.text; t2.tag = payload.tag;
+        t2.updatedAt = HUB.nowStamp();
+      }
+      save(o2); m.remove(); render();
+      HUB.toast(isNew ? (HUB.cloudOn() ? '已加入句子库，记得手动同步' : '已加入句子库（排在最上面）')
+                      : (HUB.cloudOn() ? '已保存，记得手动同步' : '已保存'));
+    };
+  }
+
+  /* 🎲 随手一条：全库一个大洗牌袋，抽完一轮才重置；同一句、同一标签都不会连出 */
+  var gBag = null, gBagSig = '', lastTag = null, lastText = null;
+  function rndInt(n){
+    if (n <= 0) return 0;
+    try { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+    catch(e){ return Math.floor(Math.random()*n); }
+  }
+  function listSig(list){
+    var n = list.length, c = 0;
+    for (var i=0;i<n;i++) c += (list[i].id || '').length + (list[i].text || '').length;
+    return n + '|' + (list[0] && list[0].id) + '|' + (list[n-1] && list[n-1].id) + '|' + c;
+  }
+  function buildBag(list){
+    var seen = {}, uniq = [];
+    list.forEach(function(it){
+      var t = (it.text || '').trim();
+      if (t && seen[t]) return;
+      if (t) seen[t] = 1;
+      uniq.push(it.id);
+    });
+    for (var i=uniq.length-1;i>0;i--){ var j=rndInt(i+1); var t2=uniq[i]; uniq[i]=uniq[j]; uniq[j]=t2; }
+    return uniq;
+  }
+  function pickOne(){
+    var list = (items().items) || [];
+    if (!list.length) return null;
+    var byId = {};
+    list.forEach(function(it){ byId[it.id] = it; });
+
+    var sig = listSig(list);
+    if (!gBag || !gBag.length || gBagSig !== sig){ gBag = buildBag(list); gBagSig = sig; }
+
+    var idx = -1;
+    for (var i=gBag.length-1;i>=0;i--){
+      var it = byId[gBag[i]];
+      if (!it) continue;
+      var tag = it.tag || '未分类';
+      var bad = (lastTag && tag === lastTag) || (lastText && (it.text || '') === lastText);
+      if (bad && gBag.length > 1) continue;
+      idx = i; break;
+    }
+    if (idx < 0) idx = gBag.length - 1;
+
+    var id = gBag.splice(idx, 1)[0];
+    var q = byId[id];
+    if (!q){ gBag = null; return pickOne(); }
+    lastTag = q.tag || '未分类';
+    lastText = q.text || '';
+    return q;
+  }
+
+  $('btnRandom').onclick = function(){
+    var q = pickOne();
+    if (!q){ HUB.toast('库里还没有句子'); return; }
+    var m = document.createElement('div');
+    m.className = 'mask';
+    m.innerHTML = '<div class="dlg" style="max-width:520px"><h3>🎲 随手一条</h3>'
+      + '<div style="font-size:16px;line-height:1.95;margin:14px 0;white-space:pre-wrap">' + HUB.esc(q.text) + '</div>'
+      + (q.tag?'<div class="hint">'+HUB.esc(q.tag)+'</div>':'')
+      + '<div class="dlg-foot"><button class="btn gray" id="rm">关掉</button>'
+      + '<button class="btn ghost" id="re">✏️ 修改此条</button>'
+      + '<button class="btn" id="rp">再抽一条</button></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('#rm').onclick = function(){ m.remove(); };
+    m.querySelector('#re').onclick = function(){ m.remove(); openEditor(q.id); };
+    m.querySelector('#rp').onclick = function(){ m.remove(); $('btnRandom').click(); };
+    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
+  };
+
+  $('btnNew').onclick = function(){ openEditor(''); };
+
+  $('q').oninput = function(){ curQ = this.value.trim().toLowerCase(); render(); };
+  (function(){
+    var o = items();
+    if (!o.sort || !o.sort.migrated){
+      o.sort = { key: 'created', dir: 'desc', migrated: true };
+      save(o);
+    }
+    var dir = (o.sort && o.sort.dir) || 'desc';
+    $('btnDir').dataset.dir = dir;
+    $('btnDir').textContent = dir === 'desc' ? '倒序 ↓' : '正序 ↑';
+  })();
+  $('btnDir').onclick = function(){
+    this.dataset.dir = this.dataset.dir === 'desc' ? 'asc' : 'desc';
+    this.textContent = this.dataset.dir === 'desc' ? '倒序 ↓' : '正序 ↑';
+    var o = items(); o.sort = { key: 'created', dir: this.dataset.dir, migrated: true }; save(o); render();
+  };
+  $('btnSync').onclick = HUB.openSyncDialog;
+
+  $('btnAlign').onclick = function(){
+    HUB.toast('记得手动同步：在对话里跟助手说「同步搞笑吧」，我当场对齐飞书表格');
+  };
+  HUB.onRemote(function(){ render(); });
+  render();
+})();
+</script>
+</body>
+</html>
