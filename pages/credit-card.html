@@ -178,6 +178,7 @@ table.data th.num{text-align:right;}
   }
   function cardState(c){
     var now = Date.now(), ge = graceEnd(c), due = dueTs(c), ws = warnStart(c);
+    if (c.paidAt) return { cls:'st-paid', txt:'已还款', hours:null };
     if (ge == null) return { cls:'st-normal', txt:'未设还款日', hours:null };
     if (now > ge) return { cls:'st-over', txt:'已逾期', hours:(ge-now)/36e5 };
     if (due != null && now > due) return { cls:'st-grace', txt:'宽限期内', hours:(ge-now)/36e5 };
