@@ -27,6 +27,7 @@
   <div class="panel">
     <div class="toolbar">
       <input type="search" id="q" placeholder="搜索句子 / 标签…" style="flex:1;min-width:180px">
+      <button class="btn" id="btnGuess">🎯 猜猜画画</button>
       <button class="btn" id="btnRandom">🎲 随手一条</button>
       <button class="btn ghost" id="btnNew">＋ 新增</button>
       <a class="btn ghost" target="_blank" rel="noopener" href="https://my.feishu.cn/base/Eg9AbuAOxamgW7sTzO4cvOlYn1g">飞书</a>
@@ -215,6 +216,61 @@
     lastText = q.text || '';
     return q;
   }
+
+  /* 🎯 猜猜画画：随机出一条，只给前半段，自己手打后半段，再揭晓对照 */
+  function splitHalf(text){
+    var t = (text||'').trim();
+    var n = t.length;
+    if (n < 2) return {head:t, tail:''};
+    var mid = Math.floor(n/2);
+    var marks = ['。','！','？','，','、','；','…','—','!','?',','];
+    var best = -1, bestDist = n;
+    for (var i=0;i<n;i++){
+      if (marks.indexOf(t[i]) >= 0){
+        var dist = Math.abs(i+1-mid);
+        if (dist < bestDist){ bestDist = dist; best = i+1; }
+      }
+    }
+    if (best < 0 || bestDist > n*0.35) best = mid;
+    return { head:t.slice(0,best).trim(), tail:t.slice(best).trim() };
+  }
+  function openGuess(q){
+    var parts = splitHalf(q.text);
+    if (!parts.tail){ HUB.toast('这句太短，没法猜'); return; }
+    var m = document.createElement('div');
+    m.className = 'mask';
+    var revealed = false;
+    function renderDlg(){
+      m.innerHTML = '<div class="dlg" style="max-width:520px"><h3>🎯 猜猜画画</h3>'
+        + '<div class="dlg-sub" style="margin:6px 0">补上后半段，再揭晓对照</div>'
+        + '<div style="font-size:16px;line-height:1.95;margin:10px 0;white-space:pre-wrap">' + HUB.esc(parts.head) + ' <span style="color:#999">……</span></div>'
+        + '<div><label class="f">你猜的后半段</label><textarea id="gGuess" rows="3" placeholder="接着往下写…">' + HUB.esc(m.dataset.guess||'') + '</textarea></div>'
+        + '<div id="gAnswer" style="margin-top:10px;display:' + (revealed?'block':'none') + '">'
+        + '<div class="hint" style="margin-bottom:6px">后半段原文：</div>'
+        + '<div style="font-size:16px;line-height:1.95;white-space:pre-wrap">' + HUB.esc(parts.tail) + '</div>'
+        + (q.source?'<div class="hint">—— '+HUB.esc(q.source)+'</div>':'')
+        + '</div>'
+        + '<div class="dlg-foot"><button class="btn gray" id="gClose">关掉</button>'
+        + '<button class="btn ghost" id="gShow">揭晓</button>'
+        + '<button class="btn" id="gNext">再抽一条</button></div></div>';
+      m.querySelector('#gClose').onclick = function(){ m.remove(); };
+      m.querySelector('#gNext').onclick = function(){ m.remove(); pickGuess(); };
+      m.querySelector('#gShow').onclick = function(){
+        m.dataset.guess = m.querySelector('#gGuess').value;
+        revealed = true; renderDlg();
+        m.querySelector('#gGuess').value = m.dataset.guess || '';
+      };
+    }
+    document.body.appendChild(m);
+    renderDlg();
+    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
+  }
+  function pickGuess(){
+    var q = pickOne();
+    if (!q){ HUB.toast('库里还没有句子'); return; }
+    openGuess(q);
+  }
+  $('btnGuess').onclick = pickGuess;
 
   $('btnRandom').onclick = function(){
     var q = pickOne();
