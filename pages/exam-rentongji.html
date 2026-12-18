@@ -243,7 +243,7 @@
 
   var QUOTA = { core: 7, select: 2, old: 3 };   // 主力约 60% / 甄别约 15% / 拓宽约 25%（12 题取整）
   function pickSession(mock){
-    var all = items().filter(function(q){ return !isOutdated(q); }), t = today();
+    var all = items().filter(function(q){ return !isOutdated(q) && q.type !== 'essay'; }), t = today();
     if (mock){
       var practiced = all.filter(function(q){ return D.prog[q.id]; });
       return { qs: onePerPaper(balance(practiced, N)), mock:true };
