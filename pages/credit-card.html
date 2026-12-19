@@ -503,6 +503,8 @@ table.data th.num{text-align:right;}
     var totalLimit = chosen.reduce(function(s,id){ return s + (limBy[id]||0); }, 0);
     var usePct = totalLimit ? totalNeed/totalLimit : 0;
     var overLimit = usePct > 1.0000001;
+    var outSpend = 0;            /* 出款区实际要刷合计 */
+    var shortfallOcc = [];       /* 额度不够行的占用比例格，循环后回填差额 */
     Array.prototype.forEach.call($('tblOutAll').querySelectorAll('[data-out]'), function(el){
       var id = el.dataset.out;
       var row = el.closest('tr');
@@ -515,18 +517,21 @@ table.data th.num{text-align:right;}
       }
       var lim = limBy[id]||0;
       var spend = overLimit ? lim : lim*usePct;   /* 额度不够时每卡最多刷到自己的额度 */
-      occ.textContent = overLimit ? '额度不够' : pct3(usePct);
+      outSpend += spend;
+      occ.textContent = overLimit ? '' : pct3(usePct);
       occ.style.color = overLimit ? '#c0392b' : '';
+      if (overLimit) shortfallOcc.push(occ);
       one.textContent = money(spend); one.style.color = '#c0392b';
       arr.textContent = money(spend*(1-fee));
     });
-    var shortfall = totalNeed - totalLimit;
+    var shortfall = totalNeed - outSpend;   /* 还差 = 待还区要刷 − 出款区要刷 */
+    shortfallOcc.forEach(function(occ){ occ.textContent = '还差 ' + money(shortfall); });
     var msg;
     if (totalNeed <= 0) msg = '<div class="hint" style="margin:0;color:#1a7f45;font-size:13.5px">✓ 现金已覆盖本期待还，不用出款</div>';
     else if (!chosen.length) msg = '<div class="hint" style="margin:0;color:#6b7788;font-size:13.5px">还没勾选出款卡：填好剩余额度后，再勾选要参与分摊的卡（默认不勾）</div>';
     else if (totalLimit <= 0) msg = '<div class="hint" style="margin:0;color:#c0392b;font-size:13.5px">✗ 勾选的卡还没填剩余额度</div>';
-    else if (shortfall > 0.005) msg = '<div class="hint" style="margin:0;color:#c0392b;font-size:13.5px"><b>额度不够</b> · 要刷 ' + money(totalNeed) + ' ／ 额度合计 ' + money(totalLimit) + '，还差 ' + money(shortfall) + '</div>';
-    else msg = '<div class="hint" style="margin:0;color:#1a7f45;font-size:13.5px">✓ 额度足够 · 占用比例 <b>' + pct3(usePct) + '</b>（要刷 ' + money(totalNeed) + ' ／ 额度合计 ' + money(totalLimit) + '）</div>';
+    else if (shortfall > 0.005) msg = '<div class="hint" style="margin:0;color:#c0392b;font-size:13.5px"><b>额度不够</b> · 要刷 ' + money(totalNeed) + ' ／ 出款区要刷 ' + money(outSpend) + '，还差 ' + money(shortfall) + '</div>';
+    else msg = '<div class="hint" style="margin:0;color:#1a7f45;font-size:13.5px">✓ 额度足够 · 占用比例 <b>' + pct3(usePct) + '</b>（要刷 ' + money(totalNeed) + ' ／ 出款区要刷 ' + money(outSpend) + '）</div>';
     $('outHint').innerHTML = msg;
   }
 
