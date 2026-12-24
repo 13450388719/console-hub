@@ -115,7 +115,7 @@ window.HUB = (function () {
       if (k === 'offers' && S.offers) sv = S.offers;
       if (sv === undefined) return;
       rawSet(LS+k, JSON.stringify(sv));
-      META[k] = Date.now();
+      META[k] = 0;               /* 种子是 11 月快照，时间戳置 0，绝不允许凭「现在」压过云端真数据 */
       did = true;
     });
     if (did) saveMeta();
@@ -267,6 +267,8 @@ window.HUB = (function () {
 
   function pushNow(){
     if (!cloudOn() || pushPending) return Promise.resolve();
+    /* 兜底闸门：本机还只是种子数据（从没从云端拉到过真数据）时，绝不推上云，只强制拉云端 */
+    if (rawGet(LS+'seedonly') === '1') return pull(false, true);
     pushPending = true;
     if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
     setStatus('busy','☁️ 同步中…');
