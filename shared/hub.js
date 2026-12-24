@@ -23,6 +23,10 @@ window.HUB = (function () {
   var LS = 'hub_v1_';
   var cfg = { mode:'local', url:'', anonKey:'', device:'' };
   var pushTimer = null, pushPending = false, pulling = false, lastStatus = 'local';
+  /* 默认同步配置：新设备 / 清过缓存的浏览器直接用这套连云端（Supabase anon key 是公开客户端密钥） */
+  var DEFAULT_SYNC = { mode:'supabase', url:'https://ejkreupmvtemkdqoxxbx.supabase.co', anonKey:'sb_publishable_gvNjc7DHCLhC9WVXxBjO6Q_xLhCQIfv' };
+  var CFG_VER = 2;
+  var cfgUpgraded = false;      // 本次启动是否刚从旧配置升级为默认云端配置（是则强制拉云端覆盖本机）
 
   /* ---------------- 基础工具 ---------------- */
   function pad2(n){ return String(n).padStart(2,'0'); }
@@ -116,10 +120,23 @@ window.HUB = (function () {
     });
     if (did) saveMeta();
     rawSet(LS+'init','1');
+    rawSet(LS+'seedonly','1');   /* 只写过种子、还没从云端拉到过数据：下次连上云要强制覆盖 */
   }
   function loadConfig(){
-    try { var c = JSON.parse(rawGet(LS+'cfg')||'{}'); if (c && c.mode) cfg = Object.assign(cfg, c); } catch(e){}
-    if (!cfg.device) { cfg.device = 'dev_'+Math.random().toString(36).slice(2,8); saveConfig(); }
+    var c = {};
+    try { c = JSON.parse(rawGet(LS+'cfg')||'{}') || {}; } catch(e){ c = {}; }
+    if (c && c.mode) cfg = Object.assign(cfg, c);
+    /* 旧配置（没有 ver 标记）：若只是「仅本机且没地址」的空默认配置，就升级成默认云端配置；
+       已经填过 Supabase / 自定义地址的保持不动。升级后标记 cfgUpgraded，boot 时强制拉云端覆盖本机种子 */
+    if ((Number(c.ver) || 0) < CFG_VER){
+      if (!c.mode || (c.mode === 'local' && !c.url)){
+        cfg.mode = DEFAULT_SYNC.mode; cfg.url = DEFAULT_SYNC.url; cfg.anonKey = DEFAULT_SYNC.anonKey;
+        cfgUpgraded = true;
+      }
+      cfg.ver = CFG_VER;
+    }
+    if (!cfg.device) cfg.device = 'dev_'+Math.random().toString(36).slice(2,8);
+    saveConfig();
   }
   function saveConfig(){ rawSet(LS+'cfg', JSON.stringify(cfg)); }
 
@@ -203,7 +220,11 @@ window.HUB = (function () {
         changed.push(k);
       }
     });
-    if (changed.length) { saveMeta(); try { window.dispatchEvent(new CustomEvent('hub:remote', { detail:{keys:changed} })); } catch(e){} }
+    if (changed.length){
+      if (rawGet(LS+'seedonly') === '1') rawSet(LS+'seedonly', null);  /* 已经从云端拿到过数据了 */
+      saveMeta();
+      try { window.dispatchEvent(new CustomEvent('hub:remote', { detail:{keys:changed} })); } catch(e){}
+    }
     return changed;
   }
 
@@ -553,10 +574,31 @@ window.HUB = (function () {
   /* ---------------- 启动 ---------------- */
   function boot(){
     loadConfig();
-    if (rawGet(LS+'init') == null) seedInit();
+    var fresh = (rawGet(LS+'init') == null);
+    var seedOnly = (rawGet(LS+'seedonly') === '1');
+    if (fresh && !cloudOn()) seedInit();
     loadMeta();
-    if (cloudOn()) setTimeout(function(){ pull(false); maybeBackup('__boot'); }, 300);
-    else setStatus('ok','💾 本机存储 · 点击开启同步');
+    if (cloudOn()) {
+      if (fresh || seedOnly || cfgUpgraded){
+        /* 新设备 / 只写过种子 / 刚从本机升级为云端：强制用云端覆盖本机，别让 11 月的种子数据盖住真数据 */
+        setTimeout(function(){
+          cloudGet().then(function(doc){
+            if (doc){
+              applyRemote(doc, { force:true });
+              rawSet(LS+'init','1'); rawSet(LS+'seedonly', null);
+              saveMeta();
+              setStatus('ok','☁️ 已同步');
+              try { window.dispatchEvent(new CustomEvent('hub:remote', { detail:{keys:KEYS} })); } catch(e){}
+            } else if (fresh){
+              seedInit(); setStatus('ok','💾 本机存储 · 点击开启同步');
+            }
+          }).catch(function(){
+            if (fresh && rawGet(LS+'init') == null) seedInit();
+            setStatus('off','⚠️ 云端连接失败，暂存本机');
+          });
+        }, 300);
+      } else setTimeout(function(){ pull(false); maybeBackup('__boot'); }, 300);
+    } else setStatus('ok','💾 本机存储 · 点击开启同步');
     setInterval(function(){
       if (!cloudOn()) return;
       if (document.hidden) return;
