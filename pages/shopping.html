@@ -89,7 +89,7 @@ th .pf{font-size:11px;color:#93a1b4;font-weight:400;display:block}
     });
     return { price: best, pf: pf };
   }
-  function money(n){ return n == null ? '—' : '¥' + Number(n).toFixed(2); }
+  function money(n){ return n == null ? '—' : '¥' + Number(n).toFixed(3); }
 
   function render(){
     var l = items();
@@ -165,7 +165,7 @@ th .pf{font-size:11px;color:#93a1b4;font-weight:400;display:block}
       + '<div style="grid-column:1/-1"><label class="f">商品名称</label><input id="sName" type="text" value="' + HUB.esc(cur.name) + '"></div>'
       + '<div style="grid-column:1/-1"><label class="f">备注（规格 / 店铺 / 券后说明）</label><input id="sNote" type="text" value="' + HUB.esc(cur.note||'') + '"></div>'
       + PF.map(function(k){
-        return '<div><label class="f">' + PFNAME[k] + ' 价格</label><input id="p_' + k + '" type="number" step="0.01" value="' + (cur.prices&&cur.prices[k]!=null?cur.prices[k]:'') + '"></div>';
+        return '<div><label class="f">' + PFNAME[k] + ' 价格</label><input id="p_' + k + '" type="number" step="0.001" placeholder="0.000" value="' + (cur.prices&&cur.prices[k]!=null?cur.prices[k]:'') + '"></div>';
       }).join('')
       + '<div><label class="f">图片（可空）</label><input id="sImg" type="file" accept="image/*"></div>'
       + '</div><div class="dlg-foot"><button class="btn gray" id="sClose">取消</button><button class="btn" id="sSave">保存</button></div></div>';
