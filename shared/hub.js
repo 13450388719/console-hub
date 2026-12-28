@@ -424,7 +424,6 @@ window.HUB = (function () {
       });
     };
     dlg.querySelector('#syClose').onclick = function(){ dlg.remove(); };
-    dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.remove(); });
   }
 
   /* ---------------- 云端自动备份（Supabase 两行：bak_memo / bak_auto） ---------------- */
