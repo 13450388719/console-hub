@@ -221,7 +221,6 @@
       if (idx >= 0) l[idx] = obj; else l.push(obj);
       save(l); m.remove(); render(); HUB.toast('已保存');
     };
-    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
   }
 
   function openNote(kind, title){
@@ -239,7 +238,6 @@
       HUB.set('visits', dd);
       m.remove(); HUB.toast('已保存');
     };
-    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
   }
   $('btnComm').onclick = function(){ openNote('commission', '佣金记事'); };
   $('btnGift').onclick = function(){ openNote('gift', '礼品记事'); };
