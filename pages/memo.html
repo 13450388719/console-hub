@@ -461,7 +461,6 @@
   }
   function closeTx(){ $('txDlg').hidden = true; $('txDlg').dataset.id = ''; }
   $('txCancel').onclick = closeTx;
-  $('txDlg').addEventListener('click', function(e){ if (e.target === $('txDlg')) closeTx(); });
   $('txSave').onclick = function(){
     var v = ($('txArea').value || '').trim();
     if (!v && !txImg){ HUB.toast('内容和图片至少填一项'); return; }
