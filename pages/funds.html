@@ -300,7 +300,6 @@ table.data.min .tag{white-space:nowrap}
       else if (d2.customOrder.indexOf(obj.code) < 0) d2.customOrder.push(obj.code);
       save(d2); m.remove(); render(); HUB.toast('已保存');
     };
-    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
   }
 
   /* 到点检查：生成 auto_fund_<code>_<target>_<date> 备忘，文本逐字照原站模板 */
