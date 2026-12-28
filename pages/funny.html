@@ -140,7 +140,6 @@
       + '</div><div class="dlg-foot"><button class="btn gray" id="qCancel">取消</button><button class="btn" id="qSave">' + (isNew?'加入句子库':'保存修改') + '</button></div></div>';
     document.body.appendChild(m);
     m.querySelector('#qCancel').onclick = function(){ m.remove(); };
-    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
     m.querySelector('#qSave').onclick = function(){
       var txt = m.querySelector('#qTxt').value.trim();
       if (!txt){ HUB.toast('正文不能为空'); return; }
