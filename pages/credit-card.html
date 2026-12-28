@@ -347,7 +347,6 @@ table.data th.num{text-align:right;}
       saveCards(l); m.remove();
       renderCards(); renderPicks(); HUB.toast('已保存');
     };
-    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
   }
 
   $('btnAddCard').onclick = function(){ editCard('c'+Date.now()); };
@@ -753,7 +752,6 @@ table.data th.num{text-align:right;}
         fr.readAsDataURL(f);
       } else done();
     };
-    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
   };
 
   /* ---------- tabs ---------- */
