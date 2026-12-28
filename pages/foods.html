@@ -392,7 +392,6 @@ window.__loadLeaflet = (function(){
     });
     setTimeout(function(){ pk.invalidateSize(); }, 60);
     $('pinCancel').onclick = function(){ m.remove(); };
-    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
     $('pinSave').onclick = function(){
       if (!picked) return;
       var o = store();
@@ -473,7 +472,6 @@ window.__loadLeaflet = (function(){
     };
 
     $('fCancel').onclick = function(){ m.remove(); };
-    m.addEventListener('click', function(e){ if (e.target === m) m.remove(); });
 
     $('fSave').onclick = function(){
       var t = $('fTitle').value.trim();
